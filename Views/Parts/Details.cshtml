@@ -1,0 +1,70 @@
+@model PartsMgmt.Models.Part
+
+@{
+    ViewData["Title"] = "配件详情";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">配件详情</h2>
+            <div class="text-muted mt-1">查看完整字段</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">配件 ID</div>
+                <div class="datagrid-content">#@Model.Id</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">配件名</div>
+                <div class="datagrid-content"><strong>@Model.Name</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">件号 (SKU)</div>
+                <div class="datagrid-content"><code>@Model.PartNumber</code></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">适配车型</div>
+                <div class="datagrid-content">@Model.VehicleModel</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">库存数量</div>
+                <div class="datagrid-content">
+                    <span class="badge @(Model.StockQty < 50 ? "bg-warning text-dark" : "bg-success") fs-6">
+                        @Model.StockQty 件
+                    </span>
+                </div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">单价</div>
+                <div class="datagrid-content"><strong class="text-primary">¥@Model.UnitPrice.ToString("N2")</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">备注</div>
+                <div class="datagrid-content">@Model.Remark</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">创建时间</div>
+                <div class="datagrid-content text-muted small">
+                    <i class="ti ti-clock me-1"></i>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="ti ti-edit"></i> 编辑
+        </a>
+        <a asp-action="Index" class="btn btn-link">返回列表</a>
+    </div>
+</div>

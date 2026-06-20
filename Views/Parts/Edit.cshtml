@@ -1,0 +1,80 @@
+@model PartsMgmt.Models.Part
+
+@{
+    ViewData["Title"] = "编辑配件";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">编辑配件</h2>
+            <div class="text-muted mt-1">修改配件信息</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Edit">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="CreatedAt" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Name" class="form-label">配件名</label>
+                    <input asp-for="Name" class="form-control" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="PartNumber" class="form-label">件号 (SKU)</label>
+                    <input asp-for="PartNumber" class="form-control" />
+                    <span asp-validation-for="PartNumber" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label asp-for="VehicleModel" class="form-label">适配车型</label>
+                    <input asp-for="VehicleModel" class="form-control" />
+                    <span asp-validation-for="VehicleModel" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="StockQty" class="form-label">库存数量</label>
+                    <input asp-for="StockQty" class="form-control" type="number" />
+                    <span asp-validation-for="StockQty" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="UnitPrice" class="form-label">单价 (元)</label>
+                    <div class="input-group">
+                        <span class="input-group-text">¥</span>
+                        <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" />
+                    </div>
+                    <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label asp-for="Remark" class="form-label">备注</label>
+                    <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div class="d-flex">
+                <button type="submit" class="btn btn-primary">
+                    <i class="ti ti-check"></i> 保存修改
+                </button>
+                <a asp-action="Index" class="btn btn-link">取消</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

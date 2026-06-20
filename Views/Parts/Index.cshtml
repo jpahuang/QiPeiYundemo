@@ -1,0 +1,159 @@
+@model IEnumerable<PartsMgmt.Models.Part>
+
+@{
+    ViewData["Title"] = "配件库存";
+}
+
+<!-- Page header -->
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">配件库存管理</h2>
+            <div class="text-muted mt-1">ASP.NET Core MVC + EF Core InMemory 学习原型</div>
+        </div>
+        <div class="col-auto ms-auto">
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="ti ti-plus"></i> 新增配件
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stat cards -->
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <span class="bg-primary text-white avatar">
+                            <i class="ti ti-package"></i>
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="text-muted small">配件总数</div>
+                        <div class="h3 mb-0">@Model.Count()</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <span class="bg-warning text-white avatar">
+                            <i class="ti ti-alert-triangle"></i>
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="text-muted small">低库存 (< 50)</div>
+                        <div class="h3 mb-0 text-warning">@Model.Count(p => p.StockQty < 50)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <span class="bg-info text-white avatar">
+                            <i class="ti ti-stack-3"></i>
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="text-muted small">库存总数量</div>
+                        <div class="h3 mb-0">@Model.Sum(p => p.StockQty)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <span class="bg-success text-white avatar">
+                            <i class="ti ti-currency-yuan"></i>
+                        </span>
+                    </div>
+                    <div class="col">
+                        <div class="text-muted small">库存总价值</div>
+                        <div class="h3 mb-0">¥@Model.Sum(p => p.StockQty * p.UnitPrice).ToString("N0")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main card -->
+<div class="card">
+    <div class="card-header">
+        <form asp-action="Index" method="get" class="d-flex">
+            <div class="input-group">
+                <span class="input-group-text">
+                    <i class="ti ti-search"></i>
+                </span>
+                <input type="text" name="search" value="@ViewData["CurrentFilter"]"
+                       class="form-control" placeholder="搜索配件名 / 件号 / 车型..." />
+                <button type="submit" class="btn btn-primary">搜索</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">清空</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table table-striped">
+            <thead>
+                <tr>
+                    <th>件号 (SKU)</th>
+                    <th>配件名</th>
+                    <th>适配车型</th>
+                    <th class="text-end">库存</th>
+                    <th class="text-end">单价</th>
+                    <th>备注</th>
+                    <th class="w-1 text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><code class="text-muted">@item.PartNumber</code></td>
+                        <td><strong>@item.Name</strong></td>
+                        <td>@item.VehicleModel</td>
+                        <td class="text-end">
+                            <span class="badge @(item.StockQty < 50 ? "bg-warning text-dark" : "bg-success")">
+                                @item.StockQty
+                            </span>
+                        </td>
+                        <td class="text-end">¥@item.UnitPrice.ToString("N2")</td>
+                        <td><small class="text-muted">@item.Remark</small></td>
+                        <td class="text-end">
+                            <div class="btn-group">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="详情">
+                                    <i class="ti ti-info-circle"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary" title="编辑">
+                                    <i class="ti ti-edit"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger" title="删除">
+                                    <i class="ti ti-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer text-muted small d-flex">
+        <span>共 <strong>@Model.Count()</strong> 个配件 · EF Core In-Memory(重启清空)</span>
+    </div>
+</div>
