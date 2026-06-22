@@ -1,0 +1,104 @@
+@model PartsMgmt.Services.PricingSuggestionResult
+
+@{
+    ViewData["Title"] = $"AI 定价建议 - {Model.PartName}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">💰 AI 智能定价建议</h2>
+            <div class="text-muted mt-1">基于成本 + 库存压力 + 市场需求 + 客户等级的动态定价</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">当前售价</div>
+                <div class="h2 mb-0 text-muted"><s>¥@Model.CurrentPrice.ToString("N2")</s></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm bg-blue-lt">
+            <div class="card-body">
+                <div class="subheader text-blue">🤖 AI 建议价</div>
+                <div class="h2 mb-0 text-blue">¥@Model.RecommendedPrice.ToString("N2")</div>
+                <div class="small @(Model.RecommendedPrice > Model.CurrentPrice ? "text-green" : "text-danger")">
+                    @(Model.RecommendedPrice > Model.CurrentPrice ? "↑" : "↓")
+                    ¥@Math.Abs(Model.RecommendedPrice - Model.CurrentPrice).ToString("N2")
+                    (@(((Model.RecommendedPrice - Model.CurrentPrice) / Model.CurrentPrice * 100).ToString("N1"))%)
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">估算利润率</div>
+                <div class="h2 mb-0 @(Model.ProfitMargin >= 30 ? "text-success" : Model.ProfitMargin >= 15 ? "text-warning" : "text-danger")">
+                    @Model.ProfitMargin.ToString("N1")%
+                </div>
+                <div class="text-muted small">进价估算 ¥@Model.CostEstimate.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">库存周转</div>
+                <div class="h2 mb-0 @(Model.InventoryDays > 60 ? "text-danger" : Model.InventoryDays < 14 ? "text-success" : "")">
+                    @Model.InventoryDays 天
+                </div>
+                <div class="text-muted small">@Model.StockQty 件 / 日均 @Model.DailySalesRate.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-blue">
+    <div class="card-body">
+        <h3 class="card-title text-blue">
+            <i class="ti ti-robot"></i> AI 定价策略:@Model.Strategy
+        </h3>
+        <pre class="mb-0 text-secondary" style="white-space: pre-wrap; font-family: inherit;">@Model.Insight</pre>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">👥 客户分层定价(VIP/Gold/Regular)</h3>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 text-center">
+                <div class="text-muted small">VIP 客户(享 10% 折扣)</div>
+                <div class="display-5 fw-bold text-red">¥@Model.VipPrice.ToString("N2")</div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="text-muted small">Gold 客户(享 5% 折扣)</div>
+                <div class="display-5 fw-bold text-yellow">¥@Model.GoldPrice.ToString("N2")</div>
+            </div>
+            <div class="col-md-4 text-center">
+                <div class="text-muted small">Regular 客户(标准价)</div>
+                <div class="display-5 fw-bold">¥@Model.RegularPrice.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info mt-3">
+    <i class="ti ti-info-circle"></i> <strong>应用建议</strong>:点击上方
+    <a asp-controller="Parts" asp-action="Edit" asp-route-id="@Model.PartId" class="btn btn-sm btn-primary ms-2">
+        <i class="ti ti-edit"></i> 修改售价
+    </a>
+    将 AI 建议价 ¥@Model.RecommendedPrice.ToString("N2") 填入售价字段
+</div>

@@ -1,0 +1,53 @@
+@model PartsMgmt.Services.SupplierDto
+
+@{
+    ViewData["Title"] = $"供应商 {Model.Name}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🏭 供应商详情</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">名称</div>
+                <div class="datagrid-content"><strong>@Model.Name</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">联系人</div>
+                <div class="datagrid-content">@Model.ContactPerson</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">电话</div>
+                <div class="datagrid-content"><code>@Model.Phone</code></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">地址</div>
+                <div class="datagrid-content">@Model.Address</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">创建时间</div>
+                <div class="datagrid-content">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="ti ti-edit"></i> 编辑
+        </a>
+        <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger ms-2">
+            <i class="ti ti-trash"></i> 删除
+        </a>
+    </div>
+</div>

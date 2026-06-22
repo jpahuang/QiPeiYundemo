@@ -1,0 +1,134 @@
+@model PartsMgmt.Services.VinQueryResultDto
+
+@{
+    ViewData["Title"] = "VIN 查询结果";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🔍 VIN 查询结果</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-controller="Vin" asp-action="Index" class="btn btn-outline-secondary">
+                <i class="ti ti-arrow-left"></i> 重新查询
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (Model.Found)
+{
+    <!-- 匹配成功 -->
+    <div class="card border-green mb-3">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <span class="avatar avatar-lg bg-success text-white">
+                        <i class="ti ti-check icon-2"></i>
+                    </span>
+                </div>
+                <div class="col">
+                    <h3 class="mb-1">✅ 匹配成功</h3>
+                    <div class="text-muted">识别到 <strong>@Model.VehicleDescription</strong>,共匹配 <strong>@Model.MatchedAdapterCount</strong> 条适配记录,去重后 <strong>@Model.MatchedParts.Count</strong> 个配件</div>
+                </div>
+            </div>
+            <hr class="my-3">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="text-muted small">输入 VIN</div>
+                    <code class="fs-3" style="font-family: 'Courier New', monospace; letter-spacing: 2px;">@Model.InputVin</code>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">识别车系</div>
+                    <strong class="fs-3">@Model.VehicleDescription</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 适配配件列表 -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">📦 适配配件列表(@Model.MatchedParts.Count)</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table table-hover">
+                <thead>
+                    <tr>
+                        <th>件号 (SKU)</th>
+                        <th>配件名</th>
+                        <th>适配车型</th>
+                        <th class="text-end">库存</th>
+                        <th class="text-end">单价</th>
+                        <th class="text-end">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var part in Model.MatchedParts)
+                    {
+                        <tr>
+                            <td><code>@part.PartNumber</code></td>
+                            <td><strong>@part.Name</strong></td>
+                            <td>@part.VehicleModel</td>
+                            <td class="text-end">
+                                <span class="badge @(part.IsLowStock ? "bg-warning text-dark" : "bg-success")">
+                                    @part.StockQty
+                                </span>
+                            </td>
+                            <td class="text-end">¥@part.UnitPrice.ToString("N2")</td>
+                            <td class="text-end">
+                                <a asp-controller="Parts" asp-action="Details" asp-route-id="@part.Id" class="btn btn-sm btn-outline-info">详情</a>
+                                <a asp-controller="Parts" asp-action="Edit" asp-route-id="@part.Id" class="btn btn-sm btn-outline-primary">编辑</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else
+{
+    <!-- 未匹配 -->
+    <div class="card border-warning">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <span class="avatar avatar-lg bg-warning text-white">
+                        <i class="ti ti-alert-triangle icon-2"></i>
+                    </span>
+                </div>
+                <div class="col">
+                    <h3 class="mb-1">⚠️ 未匹配到适配配件</h3>
+                    <div class="text-muted">
+                        @if (!string.IsNullOrEmpty(Model.VehicleDescription))
+                        {
+                            <div>@Model.VehicleDescription</div>
+                        }
+                        else
+                        {
+                            <div>该 VIN 段未在适配数据库中,可能本系统暂未收录此车型</div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <hr class="my-3">
+            <div class="text-muted small">输入 VIN:<code class="fs-4" style="font-family: 'Courier New', monospace; letter-spacing: 2px;">@Model.InputVin</code></div>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-body">
+            <h4>💡 建议</h4>
+            <ul>
+                <li>检查 VIN 码是否输入正确(17 位字母+数字)</li>
+                <li>尝试点击右边的<strong>测试 VIN 段</strong>验证系统是否工作</li>
+                <li>实际汽配云会通过 900 万 SKU 库匹配,本系统仅演示简化逻辑</li>
+            </ul>
+            <a asp-controller="Vin" asp-action="Index" class="btn btn-primary">
+                <i class="ti ti-arrow-left"></i> 返回重新查询
+            </a>
+        </div>
+    </div>
+}

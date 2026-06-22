@@ -1,7 +1,10 @@
-@model IEnumerable<PartsMgmt.Models.Part>
+﻿@model PartsMgmt.DTOs.PagedResult<PartsMgmt.DTOs.PartDto>
 
 @{
     ViewData["Title"] = "配件库存";
+    var categories = ViewBag.Categories as List<string> ?? new List<string>();
+    var currentSearch = ViewData["CurrentFilter"] as string ?? "";
+    var currentCategory = ViewData["CurrentCategory"] as string ?? "";
 }
 
 <!-- Page header -->
@@ -32,7 +35,7 @@
                     </div>
                     <div class="col">
                         <div class="text-muted small">配件总数</div>
-                        <div class="h3 mb-0">@Model.Count()</div>
+                        <div class="h3 mb-0">@Model.TotalCount</div>
                     </div>
                 </div>
             </div>
@@ -49,7 +52,7 @@
                     </div>
                     <div class="col">
                         <div class="text-muted small">低库存 (< 50)</div>
-                        <div class="h3 mb-0 text-warning">@Model.Count(p => p.StockQty < 50)</div>
+                        <div class="h3 mb-0 text-warning">@Model.Items.Count(p => p.StockQty < 50)</div>
                     </div>
                 </div>
             </div>
@@ -66,7 +69,7 @@
                     </div>
                     <div class="col">
                         <div class="text-muted small">库存总数量</div>
-                        <div class="h3 mb-0">@Model.Sum(p => p.StockQty)</div>
+                        <div class="h3 mb-0">@Model.Items.Sum(p => p.StockQty)</div>
                     </div>
                 </div>
             </div>
@@ -83,7 +86,7 @@
                     </div>
                     <div class="col">
                         <div class="text-muted small">库存总价值</div>
-                        <div class="h3 mb-0">¥@Model.Sum(p => p.StockQty * p.UnitPrice).ToString("N0")</div>
+                        <div class="h3 mb-0">¥@Model.Items.Sum(p => p.StockQty * p.UnitPrice).ToString("N0")</div>
                     </div>
                 </div>
             </div>
@@ -94,16 +97,34 @@
 <!-- Main card -->
 <div class="card">
     <div class="card-header">
-        <form asp-action="Index" method="get" class="d-flex">
-            <div class="input-group">
+        <form asp-action="Index" method="get" class="d-flex gap-2 align-items-center">
+            <div class="input-group flex-grow-1">
                 <span class="input-group-text">
                     <i class="ti ti-search"></i>
                 </span>
-                <input type="text" name="search" value="@ViewData["CurrentFilter"]"
+                <input type="text" name="search" value="@currentSearch"
                        class="form-control" placeholder="搜索配件名 / 件号 / 车型..." />
-                <button type="submit" class="btn btn-primary">搜索</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">清空</a>
             </div>
+            <select name="category" class="form-select" style="max-width:180px">
+                <option value="">全部分类</option>
+                @foreach (var c in categories)
+                {
+                    if (c == currentCategory)
+                    {
+                        <option value="@c" selected>@c</option>
+                    }
+                    else
+                    {
+                        <option value="@c">@c</option>
+                    }
+                }
+            </select>
+            <button type="submit" class="btn btn-primary">
+                <i class="ti ti-filter"></i> 搜索/筛选
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="ti ti-x"></i> 清空
+            </a>
         </form>
     </div>
 
@@ -113,6 +134,7 @@
                 <tr>
                     <th>件号 (SKU)</th>
                     <th>配件名</th>
+                    <th>分类</th>
                     <th>适配车型</th>
                     <th class="text-end">库存</th>
                     <th class="text-end">单价</th>
@@ -121,11 +143,29 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var item in Model)
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">
+                        @(string.IsNullOrEmpty(currentSearch) && string.IsNullOrEmpty(currentCategory)
+                            ? "还没有配件,点击右上角\"新增配件\"创建第一个"
+                            : "没有匹配的配件,试试调整搜索或筛选条件")
+                    </td></tr>
+                }
+                @foreach (var item in Model.Items)
                 {
                     <tr>
                         <td><code class="text-muted">@item.PartNumber</code></td>
                         <td><strong>@item.Name</strong></td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(item.Category))
+                            {
+                                <span class="badge bg-info-lt">@item.Category</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
                         <td>@item.VehicleModel</td>
                         <td class="text-end">
                             <span class="badge @(item.StockQty < 50 ? "bg-warning text-dark" : "bg-success")">
@@ -133,7 +173,7 @@
                             </span>
                         </td>
                         <td class="text-end">¥@item.UnitPrice.ToString("N2")</td>
-                        <td><small class="text-muted">@item.Remark</small></td>
+                        <td><small class="text-muted">@(item.Remark ?? "-")</small></td>
                         <td class="text-end">
                             <div class="btn-group">
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info" title="详情">
@@ -153,7 +193,58 @@
         </table>
     </div>
 
-    <div class="card-footer text-muted small d-flex">
-        <span>共 <strong>@Model.Count()</strong> 个配件 · EF Core In-Memory(重启清空)</span>
+    @* ⭐ 分页器 (SaaS 标配) *@
+    <div class="card-footer d-flex align-items-center">
+        <span class="text-muted small">
+            共 <strong>@Model.TotalCount</strong> 个配件 ·
+            第 <strong>@Model.Page</strong> / <strong>@Model.TotalPages</strong> 页 ·
+            每页 <strong>@Model.PageSize</strong> 条
+        </span>
+        <nav class="ms-auto" aria-label="page nav">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(!Model.HasPrev ? "disabled" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-search="@currentSearch"
+                       asp-route-category="@currentCategory"
+                       asp-route-page="@(Model.Page - 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        <i class="ti ti-chevron-left"></i> 上一页
+                    </a>
+                </li>
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    if (i == Model.Page)
+                    {
+                        <li class="page-item active"><span class="page-link">@i</span></li>
+                    }
+                    else if (i == 1 || i == Model.TotalPages || (i >= Model.Page - 2 && i <= Model.Page + 2))
+                    {
+                        <li class="page-item">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-search="@currentSearch"
+                               asp-route-category="@currentCategory"
+                               asp-route-page="@i"
+                               asp-route-pageSize="@Model.PageSize">@i</a>
+                        </li>
+                    }
+                    else if (i == Model.Page - 3 || i == Model.Page + 3)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+                }
+                <li class="page-item @(!Model.HasNext ? "disabled" : "")">
+                    <a class="page-link"
+                       asp-action="Index"
+                       asp-route-search="@currentSearch"
+                       asp-route-category="@currentCategory"
+                       asp-route-page="@(Model.Page + 1)"
+                       asp-route-pageSize="@Model.PageSize">
+                        下一页 <i class="ti ti-chevron-right"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
     </div>
 </div>

@@ -1,0 +1,150 @@
+@model PartsMgmt.Services.ChurnPredictionResult
+
+@{
+    ViewData["Title"] = "AI 客户流失预警";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">⚠️ AI 客户流失预警</h2>
+            <div class="text-muted mt-1">基于 RFM 模型(最近购买 + 频率 + 金额)预测客户流失风险</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">客户总数</div>
+                <div class="h2 mb-0">@Model.TotalCustomers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-danger">
+            <div class="card-body">
+                <div class="subheader text-danger">🔴 高风险</div>
+                <div class="h2 mb-0 text-danger">@Model.HighRiskCount</div>
+                <div class="text-muted small">立即触达</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-warning">
+            <div class="card-body">
+                <div class="subheader text-warning">🟡 中风险</div>
+                <div class="h2 mb-0 text-warning">@Model.MediumRiskCount</div>
+                <div class="text-muted small">主动营销</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-success">
+            <div class="card-body">
+                <div class="subheader text-success">🟢 低风险</div>
+                <div class="h2 mb-0 text-success">@Model.LowRiskCount</div>
+                <div class="text-muted small">维持关系</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-purple">
+    <div class="card-body">
+        <h3 class="card-title text-purple">
+            <i class="ti ti-robot"></i> RFM 模型分析
+        </h3>
+        <p class="mb-0 text-secondary">@Model.Insight</p>
+        <div class="row mt-3">
+            <div class="col-md-4">
+                <strong>R (Recency)</strong>: 最近购买时间,越久风险越高(权重 40%)
+            </div>
+            <div class="col-md-4">
+                <strong>F (Frequency)</strong>: 购买频率,越高越忠诚(权重 30%)
+            </div>
+            <div class="col-md-4">
+                <strong>M (Monetary)</strong>: 累计消费,越高越有价值(权重 30%)
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📋 客户流失风险清单(按风险降序)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table table-striped">
+            <thead>
+                <tr>
+                    <th>风险等级</th>
+                    <th>客户</th>
+                    <th>等级</th>
+                    <th class="text-end">R (最近购买)</th>
+                    <th class="text-end">F (频率)</th>
+                    <th class="text-end">M (金额)</th>
+                    <th class="text-end">RFM 评分</th>
+                    <th class="text-end">流失风险</th>
+                    <th>原因</th>
+                    <th>建议</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Predictions)
+                {
+                    <tr>
+                        <td>
+                            @if (p.RiskLevel == "高")
+                            {
+                                <span class="badge bg-danger text-white">🔴 高</span>
+                            }
+                            else if (p.RiskLevel == "中")
+                            {
+                                <span class="badge bg-warning text-dark">🟡 中</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success text-white">🟢 低</span>
+                            }
+                        </td>
+                        <td><strong>@p.CustomerName</strong></td>
+                        <td>
+                            @if (p.Level == "VIP") { <span class="badge bg-red-lt text-red">VIP</span> }
+                            else if (p.Level == "Gold") { <span class="badge bg-yellow-lt text-yellow">Gold</span> }
+                            else { <span class="badge bg-secondary-lt text-secondary">Regular</span> }
+                        </td>
+                        <td class="text-end">
+                            @if (p.RecencyDays < 0)
+                            {
+                                <span class="text-muted">未下单</span>
+                            }
+                            else if (p.RecencyDays > 90)
+                            {
+                                <span class="text-danger">@p.RecencyDays 天前</span>
+                            }
+                            else
+                            {
+                                <text>@p.RecencyDays 天前</text>
+                            }
+                        </td>
+                        <td class="text-end">@p.Frequency</td>
+                        <td class="text-end">¥@p.Monetary.ToString("N0")</td>
+                        <td class="text-end fw-bold">@p.RFM_Score</td>
+                        <td class="text-end fw-bold @(p.ChurnRiskPercent >= 70 ? "text-danger" : p.ChurnRiskPercent >= 40 ? "text-warning" : "text-success")">
+                            @p.ChurnRiskPercent%
+                        </td>
+                        <td><small class="text-muted">@p.Reason</small></td>
+                        <td><small>@p.Suggestion</small></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

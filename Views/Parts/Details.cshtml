@@ -1,4 +1,4 @@
-@model PartsMgmt.Models.Part
+﻿@model PartsMgmt.DTOs.PartDto
 
 @{
     ViewData["Title"] = "配件详情";
@@ -17,6 +17,15 @@
         </div>
     </div>
 </div>
+
+@if (!string.IsNullOrEmpty(Model.ImagePath))
+{
+    <div class="card mb-3">
+        <div class="card-body text-center">
+            <img src="@Model.ImagePath" alt="@Model.Name" class="img-fluid rounded" style="max-height: 320px;" />
+        </div>
+    </div>
+}
 
 <div class="card">
     <div class="card-body">
@@ -65,6 +74,73 @@
         <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
             <i class="ti ti-edit"></i> 编辑
         </a>
+        <button type="button" class="btn btn-purple ms-2" id="aiDescBtn" data-part-id="@Model.Id">
+            <i class="ti ti-robot"></i> 🤖 AI 生成描述
+        </button>
         <a asp-action="Index" class="btn btn-link">返回列表</a>
     </div>
 </div>
+
+<div class="modal modal-blur fade" id="aiDescModal" tabindex="-1" style="display: none;">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">🤖 AI 生成的配件描述</h5>
+                <button type="button" class="btn-close" onclick="closeAiDescModal()"></button>
+            </div>
+            <div class="modal-body">
+                <div id="aiDescContent" class="text-secondary" style="white-space: pre-wrap; font-family: inherit; max-height: 500px; overflow-y: auto;">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-purple" role="status"></div>
+                        <div class="mt-2">AI 正在生成描述...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAiDescModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // 手动控制 modal(不依赖 Bootstrap JS,只用 Tabler 已有的 CSS)
+    function openAiDescModal() {
+        document.getElementById('aiDescModal').style.display = 'block';
+        document.getElementById('aiDescModal').classList.add('show');
+        document.body.classList.add('modal-open');
+    }
+    function closeAiDescModal() {
+        document.getElementById('aiDescModal').style.display = 'none';
+        document.getElementById('aiDescModal').classList.remove('show');
+        document.body.classList.remove('modal-open');
+    }
+    // 点背景关闭
+    document.getElementById('aiDescModal').addEventListener('click', function(e) {
+        if (e.target === this) closeAiDescModal();
+    });
+
+    document.getElementById('aiDescBtn')?.addEventListener('click', async function() {
+        const partId = this.dataset.partId;
+        openAiDescModal();
+        const content = document.getElementById('aiDescContent');
+        content.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-purple"></div><div class="mt-2">AI 正在生成描述...</div></div>';
+        try {
+            const res = await fetch('@Url.Action("GenerateDescription", "AI")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'partId=' + partId
+            });
+            const data = await res.json();
+            if (data.ok) {
+                content.textContent = data.markdown;
+            } else {
+                content.innerHTML = '<div class="alert alert-danger">' + (data.msg || '生成失败') + '</div>';
+            }
+        } catch (err) {
+            content.innerHTML = '<div class="alert alert-danger">请求失败: ' + err.message + '</div>';
+        }
+    });
+</script>
+}

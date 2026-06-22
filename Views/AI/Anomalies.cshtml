@@ -1,0 +1,103 @@
+@model PartsMgmt.Services.AnomalyResult
+
+@{
+    ViewData["Title"] = "AI 异常检测";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🔍 AI 异常检测</h2>
+            <div class="text-muted mt-1">扫描库存 + 销售 + 财务 + 客户数据,发现业务异常并给出建议</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">异常总数</div>
+                <div class="h2 mb-0">@Model.TotalCount</div>
+                <div class="text-muted small">@Model.GeneratedAt.ToString("HH:mm") 扫描</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-danger">
+            <div class="card-body">
+                <div class="subheader text-danger">🔴 严重</div>
+                <div class="h2 mb-0 text-danger">@Model.CriticalCount</div>
+                <div class="text-muted small">需立即处理</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-warning">
+            <div class="card-body">
+                <div class="subheader text-warning">🟡 中等</div>
+                <div class="h2 mb-0 text-warning">@Model.WarningCount</div>
+                <div class="text-muted small">需要关注</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm border-info">
+            <div class="card-body">
+                <div class="subheader text-info">🔵 提示</div>
+                <div class="h2 mb-0 text-info">@Model.InfoCount</div>
+                <div class="text-muted small">建议改进</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-purple">
+    <div class="card-body">
+        <h3 class="card-title text-purple">
+            <i class="ti ti-robot"></i> AI 扫描报告
+        </h3>
+        <p class="mb-0 text-secondary">@Model.Insight</p>
+    </div>
+</div>
+
+@if (Model.Anomalies.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="ti ti-circle-check-filled text-success" style="font-size: 64px;"></i>
+            <h3 class="mt-3 text-success">🎉 全部正常</h3>
+            <p class="text-muted">AI 全表扫描未发现异常,业务运行健康</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cards">
+        @foreach (var a in Model.Anomalies)
+        {
+            <div class="col-md-6">
+                <div class="card border-@a.Color">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge bg-@a.Color text-white">
+                                <i class="ti @a.Icon"></i> @a.Type
+                            </span>
+                            <span class="text-muted small">@a.Severity</span>
+                        </div>
+                        <h4 class="mb-2">@a.Target</h4>
+                        <p class="text-muted small mb-2">@a.Detail</p>
+                        <div class="alert alert-@a.Color mb-0">
+                            <i class="ti ti-arrow-right"></i> <strong>建议:</strong> @a.Suggestion
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

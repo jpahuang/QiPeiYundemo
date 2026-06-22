@@ -1,4 +1,4 @@
-@model PartsMgmt.Models.Part
+﻿@model PartsMgmt.DTOs.PartDto
 
 @{
     ViewData["Title"] = "编辑配件";
@@ -18,60 +18,118 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="card-body">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-            <input type="hidden" asp-for="Id" />
-            <input type="hidden" asp-for="CreatedAt" />
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
 
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label asp-for="Name" class="form-label">配件名</label>
-                    <input asp-for="Name" class="form-control" />
-                    <span asp-validation-for="Name" class="text-danger small"></span>
-                </div>
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Edit">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="CreatedAt" />
 
-                <div class="col-md-6 mb-3">
-                    <label asp-for="PartNumber" class="form-label">件号 (SKU)</label>
-                    <input asp-for="PartNumber" class="form-control" />
-                    <span asp-validation-for="PartNumber" class="text-danger small"></span>
-                </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Name" class="form-label">配件名</label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-md-12 mb-3">
-                    <label asp-for="VehicleModel" class="form-label">适配车型</label>
-                    <input asp-for="VehicleModel" class="form-control" />
-                    <span asp-validation-for="VehicleModel" class="text-danger small"></span>
-                </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="PartNumber" class="form-label">件号 (SKU)</label>
+                            <input asp-for="PartNumber" class="form-control" />
+                            <span asp-validation-for="PartNumber" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-md-6 mb-3">
-                    <label asp-for="StockQty" class="form-label">库存数量</label>
-                    <input asp-for="StockQty" class="form-control" type="number" />
-                    <span asp-validation-for="StockQty" class="text-danger small"></span>
-                </div>
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="VehicleModel" class="form-label">适配车型</label>
+                            <input asp-for="VehicleModel" class="form-control" />
+                            <span asp-validation-for="VehicleModel" class="text-danger small"></span>
+                        </div>
 
-                <div class="col-md-6 mb-3">
-                    <label asp-for="UnitPrice" class="form-label">单价 (元)</label>
-                    <div class="input-group">
-                        <span class="input-group-text">¥</span>
-                        <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" />
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Category" class="form-label">分类</label>
+                            <input asp-for="Category" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="StockQty" class="form-label">库存数量</label>
+                            <input asp-for="StockQty" class="form-control" type="number" />
+                            <span asp-validation-for="StockQty" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="UnitPrice" class="form-label">单价 (元)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">¥</span>
+                                <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" id="UnitPrice" />
+                                <a asp-controller="AI" asp-action="Pricing" asp-route-partId="@Model.Id" class="btn btn-outline-purple" target="_blank" title="AI 智能定价">
+                                    <i class="ti ti-robot"></i> AI 定价
+                                </a>
+                            </div>
+                            <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="Remark" class="form-label">备注</label>
+                            <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
+                        </div>
                     </div>
-                    <span asp-validation-for="UnitPrice" class="text-danger small"></span>
-                </div>
 
-                <div class="col-md-12 mb-3">
-                    <label asp-for="Remark" class="form-label">备注</label>
-                    <textarea asp-for="Remark" class="form-control" rows="2"></textarea>
-                </div>
+                    <div class="d-flex">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check"></i> 保存修改
+                        </button>
+                        <a asp-action="Index" class="btn btn-link">取消</a>
+                    </div>
+                </form>
             </div>
+        </div>
+    </div>
 
-            <div class="d-flex">
-                <button type="submit" class="btn btn-primary">
-                    <i class="ti ti-check"></i> 保存修改
-                </button>
-                <a asp-action="Index" class="btn btn-link">取消</a>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📷 配件图片</h3>
             </div>
-        </form>
+            <div class="card-body text-center">
+                @if (!string.IsNullOrEmpty(Model.ImagePath))
+                {
+                    <img src="@Model.ImagePath" alt="@Model.Name" class="img-fluid rounded mb-3" style="max-height: 240px;" />
+                    <div class="text-muted small mb-3">当前图片</div>
+                }
+                else
+                {
+                    <div class="avatar avatar-xl bg-secondary-lt text-secondary mb-3 mx-auto" style="width:120px;height:120px">
+                        <i class="ti ti-photo" style="font-size:48px"></i>
+                    </div>
+                    <div class="text-muted small mb-3">暂无图片</div>
+                }
+                <form asp-action="UploadImage" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input type="file" name="image" accept="image/*" class="form-control mb-2" required />
+                    <button type="submit" class="btn btn-info w-100">
+                        <i class="ti ti-upload"></i> 上传图片
+                    </button>
+                    <small class="text-muted d-block mt-2">支持 jpg/png/gif/webp,最大 5 MB</small>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 

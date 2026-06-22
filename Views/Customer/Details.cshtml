@@ -1,0 +1,129 @@
+@model PartsMgmt.Services.CustomerDto
+
+@{
+    ViewData["Title"] = $"客户 {Model.Name}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">👥 客户详情</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">名称</div>
+                <div class="datagrid-content"><strong>@Model.Name</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">等级</div>
+                <div class="datagrid-content">
+                    <span class="badge @Model.LevelBadgeColor fs-5">@Model.Level</span>
+                </div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">折扣率</div>
+                <div class="datagrid-content">
+                    @if (Model.DiscountRate > 0)
+                    {
+                        <span class="text-success fs-5 fw-bold">@(Model.DiscountRate * 100)% OFF</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">无</span>
+                    }
+                </div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">联系人</div>
+                <div class="datagrid-content">@Model.ContactPerson</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">电话</div>
+                <div class="datagrid-content"><code>@Model.Phone</code></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">地址</div>
+                <div class="datagrid-content">@Model.Address</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">创建时间</div>
+                <div class="datagrid-content">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="ti ti-edit"></i> 编辑
+        </a>
+        <a asp-controller="Quotation" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-success ms-2">
+            <i class="ti ti-robot"></i> 为此客户智能报价
+        </a>
+    </div>
+</div>
+
+<div class="card mt-3 border-purple">
+    <div class="card-header">
+        <h3 class="card-title text-purple">
+            <i class="ti ti-robot"></i> 🤖 AI 交叉销售推荐
+        </h3>
+        <div class="card-actions">
+            <button type="button" class="btn btn-sm btn-purple" id="aiRecommendBtn" data-customer-id="@Model.Id">
+                <i class="ti ti-refresh"></i> 重新分析
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="aiRecommendContent">
+            <div class="text-center py-4">
+                <div class="spinner-border text-purple" role="status"></div>
+                <div class="mt-2">AI 正在分析客户历史...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    async function loadRecommendations() {
+        const cid = document.getElementById('aiRecommendBtn').dataset.customerId;
+        const content = document.getElementById('aiRecommendContent');
+        content.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-purple"></div><div class="mt-2">AI 正在分析...</div></div>';
+        try {
+            const res = await fetch('@Url.Action("CustomerRecommend", "AI")?customerId=' + cid + '&topN=5');
+            const data = await res.json();
+            let html = '<pre class="mb-3 text-secondary" style="white-space: pre-wrap; font-family: inherit;">' + (data.insight || '') + '</pre>';
+            if (data.recommendations && data.recommendations.length > 0) {
+                html += '<div class="row row-cards">';
+                data.recommendations.forEach(r => {
+                    html += '<div class="col-md-6"><div class="card card-sm border-purple-lt">' +
+                        '<div class="card-body"><div class="d-flex justify-content-between"><div><strong>' + r.partName + '</strong><br>' +
+                        '<code class="text-muted small">' + r.partNumber + '</code><br>' +
+                        '<small class="text-muted">' + r.category + '</small></div>' +
+                        '<div class="text-end"><span class="badge bg-purple-lt text-purple">评分 ' + r.score + '</span><br>' +
+                        '<strong class="text-success">¥' + r.unitPrice.toFixed(2) + '</strong><br>' +
+                        '<small class="text-muted">库存 ' + r.stockQty + '</small></div></div>' +
+                        '<hr class="my-2"><small class="text-secondary">' + r.reason + '</small></div></div></div>';
+                });
+                html += '</div>';
+            } else {
+                html += '<div class="alert alert-info">ℹ️ 客户历史采购充分,暂无明显交叉销售机会</div>';
+            }
+            content.innerHTML = html;
+        } catch (err) {
+            content.innerHTML = '<div class="alert alert-danger">AI 分析失败: ' + err.message + '</div>';
+        }
+    }
+    document.getElementById('aiRecommendBtn')?.addEventListener('click', loadRecommendations);
+    if (document.getElementById('aiRecommendContent')) loadRecommendations();
+</script>
+}

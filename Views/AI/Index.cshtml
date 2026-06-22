@@ -1,0 +1,190 @@
+@{
+    ViewData["Title"] = "AI 智能中心";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🤖 AI 智能中心</h2>
+            <div class="text-muted mt-1">基于历史数据 + 行业规则的智能分析 · 预留真实 AI API 接口</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Anomalies" class="btn btn-outline-danger">
+                <i class="ti ti-alert-triangle"></i> 异常检测
+            </a>
+            <a asp-action="Churn" class="btn btn-outline-warning ms-1">
+                <i class="ti ti-user-off"></i> 流失预警
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link">
+            <a asp-action="SalesForecast" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-blue text-white me-3">
+                        <i class="ti ti-chart-line"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0">📈 AI 销量预测</h3>
+                        <div class="text-muted small">线性回归 + 指数平滑</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">预测未来 7 天销售额 · 趋势分析 · 周末加权 · 置信度评估</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link">
+            <a asp-action="PurchaseSuggestion" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-orange text-white me-3">
+                        <i class="ti ti-shopping-cart"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0">🛒 AI 采购建议</h3>
+                        <div class="text-muted small">预测需求 + 安全库存</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">自动生成补货清单 · 紧急度排序 · 预估成本</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link border-purple">
+            <a asp-action="Anomalies" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-danger text-white me-3">
+                        <i class="ti ti-alert-triangle"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0 text-danger">🔍 AI 异常检测 <span class="badge bg-purple-lt text-purple">NEW</span></h3>
+                        <div class="text-muted small">库存 + 销售 + 客户全表扫描</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">缺货/积压/死库存/亏损订单/沉睡客户 — 自动分级 + 处置建议</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link border-purple">
+            <a asp-action="Churn" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-warning text-white me-3">
+                        <i class="ti ti-user-off"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0 text-warning">⚠️ AI 流失预警 <span class="badge bg-purple-lt text-purple">NEW</span></h3>
+                        <div class="text-muted small">RFM 模型(40% R + 30% F + 30% M)</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">客户流失风险清单 · 高/中/低三级 · 营销建议</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link border-purple">
+            <a asp-action="ForecastDecompose" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-purple text-white me-3">
+                        <i class="ti ti-chart-pie"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0 text-purple">📊 AI 预测分解 <span class="badge bg-purple-lt text-purple">NEW</span></h3>
+                        <div class="text-muted small">配件 + 客户 + 时间三维分解</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">Top 10 配件 + Top 10 客户 + 每日趋势 — 看清销售来源</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card card-link">
+            <a asp-controller="Parts" asp-action="Index" class="card-body text-decoration-none">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-green text-white me-3">
+                        <i class="ti ti-currency-yen"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0">💰 AI 智能定价 <span class="badge bg-purple-lt text-purple">NEW</span></h3>
+                        <div class="text-muted small">成本 + 库存压力 + 客户等级</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">去配件详情/编辑页点 "💰 AI 定价" 按钮 — 分层价格 + 策略建议</p>
+            </a>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-purple text-white me-3">
+                        <i class="ti ti-robot"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0">✍️ AI 描述生成</h3>
+                        <div class="text-muted small">配件详情页 · 基于属性智能生成规格描述</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-2">在 <a asp-controller="Parts" asp-action="Index">配件详情页</a> 点 "🤖 AI 描述" 按钮</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="avatar avatar-lg bg-green text-white me-3">
+                        <i class="ti ti-users"></i>
+                    </span>
+                    <div>
+                        <h3 class="card-title mb-0">🎯 AI 交叉销售</h3>
+                        <div class="text-muted small">客户详情页 · 协同过滤 + 分类推荐</div>
+                    </div>
+                </div>
+                <p class="text-muted small mb-2">在 <a asp-controller="Customer" asp-action="Index">客户详情页</a> 看 "🤖 AI 推荐" 模块</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3 border-purple">
+    <div class="card-body">
+        <h3 class="card-title">
+            <i class="ti ti-info-circle"></i> 关于 AI 算法
+        </h3>
+        <p class="text-muted">
+            当前版本基于 <strong>规则引擎 + 时间序列算法 + 协同过滤</strong>:
+        </p>
+        <div class="row">
+            <div class="col-md-6">
+                <ul>
+                    <li><strong>销量预测</strong>:每天的预测 = 最近值 × 70% + 历史均值 × 30%,叠加线性趋势 + 周末加权</li>
+                    <li><strong>采购建议</strong>:预测需求量 + 安全库存 - 当前库存,差 > 0 触发补货</li>
+                    <li><strong>描述生成</strong>:基于 Category 模板 + Name 关键词特性识别,Markdown 格式输出</li>
+                    <li><strong>交叉销售</strong>:同分类 +50 / 热销 +30 / 未购过 +20 / 有库存 +10 分</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul>
+                    <li><strong>智能定价</strong>:成本 + 库存压力 + 客户等级分层(VIP 9折 / Gold 95折)</li>
+                    <li><strong>异常检测</strong>:缺货 / 积压 / 死库存 / 亏损订单 / 沉睡客户 — 5 大类自动扫描</li>
+                    <li><strong>流失预警</strong>:RFM 模型,R 权重 40% + F 权重 30% + M 权重 30%</li>
+                    <li><strong>预测分解</strong>:Top 10 配件 + Top 10 客户 + 每日时间序列三维交叉</li>
+                </ul>
+            </div>
+        </div>
+        <p class="text-muted mb-0">
+            <i class="ti ti-flask"></i> <strong>未来扩展</strong>:预留 IAIProvider 接口,可无缝接入 MiniMax/OpenAI 真实大模型替换
+        </p>
+    </div>
+</div>

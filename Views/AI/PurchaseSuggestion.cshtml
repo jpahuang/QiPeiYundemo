@@ -1,0 +1,123 @@
+@model PartsMgmt.Services.PurchaseSuggestionResult
+
+@{
+    ViewData["Title"] = "AI 采购建议";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🛒 AI 智能采购建议</h2>
+            <div class="text-muted mt-1">基于销量预测 + 当前库存 + 安全库存阈值 · 自动生成补货清单</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测周期</div>
+                <div class="h2 mb-0 text-blue">@Model.ForecastDays 天</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">需补货配件</div>
+                <div class="h2 mb-0 text-warning">@Model.SuggestionCount</div>
+                <div class="text-muted small">其中紧急 @Model.UrgentCount 个</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预估采购金额</div>
+                <div class="h2 mb-0 text-success">¥@Model.TotalEstimatedCost.ToString("N0")</div>
+                <div class="text-muted small">按进价(售价 60%)计算</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">生成时间</div>
+                <div class="h2 mb-0">@Model.GeneratedAt.ToString("HH:mm")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📋 补货清单(按需求数量排序)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table table-striped">
+            <thead>
+                <tr>
+                    <th>优先级</th>
+                    <th>件号</th>
+                    <th>配件名</th>
+                    <th>分类</th>
+                    <th class="text-end">当前库存</th>
+                    <th class="text-end">日均销量</th>
+                    <th class="text-end">预测需求</th>
+                    <th class="text-end">建议采购</th>
+                    <th class="text-end">预估成本</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Suggestions.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">
+                        🎉 当前库存充足,无需补货!
+                    </td></tr>
+                }
+                @foreach (var s in Model.Suggestions)
+                {
+                    <tr>
+                        <td>
+                            @if (s.Priority == "紧急")
+                            {
+                                <span class="badge bg-red text-white">🔴 紧急</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-yellow-lt text-yellow">🟡 建议</span>
+                            }
+                        </td>
+                        <td><code>@s.PartNumber</code></td>
+                        <td>@s.PartName</td>
+                        <td><small class="text-muted">@s.Category</small></td>
+                        <td class="text-end">@s.CurrentStock</td>
+                        <td class="text-end">@s.DailySalesRate</td>
+                        <td class="text-end">@s.ForecastDemand</td>
+                        <td class="text-end fw-bold text-primary fs-5">+@s.SuggestedQuantity</td>
+                        <td class="text-end text-success">¥@s.EstimatedCost.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="8" class="text-end">合计预估成本</td>
+                    <td class="text-end text-success fs-4">¥@Model.TotalEstimatedCost.ToString("N0")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="card-footer text-muted small">
+        <i class="ti ti-info-circle"></i> AI 建议:点击上方
+        <a asp-controller="Purchase" asp-action="Create" class="btn btn-sm btn-primary ms-2">
+            <i class="ti ti-plus"></i> 立即创建采购单
+        </a>
+        将清单中的配件一次性下单
+    </div>
+</div>

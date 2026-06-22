@@ -1,0 +1,50 @@
+@model PartsMgmt.Services.SupplierDto
+
+@{
+    ViewData["Title"] = $"删除 {Model.Name}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">删除供应商</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card border-danger">
+    <div class="card-body">
+        <h3 class="card-title text-danger">
+            <i class="ti ti-alert-triangle"></i> 确认删除?
+        </h3>
+        <p class="text-muted">删除供应商不会删除其历史采购单(保留审计追溯)。</p>
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">名称</div>
+                <div class="datagrid-content"><strong>@Model.Name</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">联系人</div>
+                <div class="datagrid-content">@Model.ContactPerson</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">电话</div>
+                <div class="datagrid-content">@Model.Phone</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger">
+                <i class="ti ti-trash"></i> 确认删除
+            </button>
+            <a asp-action="Index" class="btn btn-link">取消</a>
+        </form>
+    </div>
+</div>

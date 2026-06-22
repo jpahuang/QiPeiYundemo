@@ -1,0 +1,130 @@
+@model List<PartsMgmt.Models.AuditLog>
+
+@{
+    ViewData["Title"] = "审计日志";
+    var total = ViewBag.TotalCount as int? ?? 0;
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">📜 操作审计日志</h2>
+            <div class="text-muted mt-1">所有 POST/PUT/DELETE 操作的审计追踪(SaaS 标配)</div>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">日志总数</div>
+                <div class="h2 mb-0">@total</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">当前展示</div>
+                <div class="h2 mb-0">@Model.Count</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">错误请求(4xx/5xx)</div>
+                <div class="h2 mb-0 text-danger">@Model.Count(l => l.StatusCode >= 400)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">平均耗时</div>
+                <div class="h2 mb-0">@(Model.Count > 0 ? $"{Model.Where(l => l.DurationMs.HasValue).Average(l => l.DurationMs!.Value):N0}" : "0") ms</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table table-sm">
+            <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>用户</th>
+                    <th>方法</th>
+                    <th>路径</th>
+                    <th>Controller/Action</th>
+                    <th class="text-center">状态</th>
+                    <th class="text-end">耗时</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">还没有日志 — 触发任何 POST/DELETE 操作后会自动记录</td></tr>
+                }
+                @foreach (var log in Model)
+                {
+                    <tr>
+                        <td><small>@log.Timestamp.ToString("MM-dd HH:mm:ss")</small></td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(log.UserName))
+                            {
+                                <span class="badge bg-blue-lt text-blue">@log.UserName</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">匿名</span>
+                            }
+                        </td>
+                        <td>
+                            @switch (log.Method)
+                            {
+                                case "POST":
+                                    <span class="badge bg-blue-lt text-blue">POST</span>
+                                    break;
+                                case "PUT":
+                                    <span class="badge bg-yellow-lt text-yellow">PUT</span>
+                                    break;
+                                case "DELETE":
+                                    <span class="badge bg-red-lt text-red">DEL</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary-lt text-secondary">@log.Method</span>
+                                    break;
+                            }
+                        </td>
+                        <td><code class="small">@log.Path</code></td>
+                        <td><small class="text-muted">@(log.Controller ?? "-") / @(log.Action ?? "-")</small></td>
+                        <td class="text-center">
+                            @if (log.StatusCode >= 200 && log.StatusCode < 300)
+                            {
+                                <span class="badge bg-success-lt text-success">@log.StatusCode</span>
+                            }
+                            else if (log.StatusCode >= 300 && log.StatusCode < 400)
+                            {
+                                <span class="badge bg-info-lt text-info">@log.StatusCode</span>
+                            }
+                            else if (log.StatusCode >= 400 && log.StatusCode < 500)
+                            {
+                                <span class="badge bg-warning-lt text-warning">@log.StatusCode</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-red-lt text-red">@log.StatusCode</span>
+                            }
+                        </td>
+                        <td class="text-end"><small>@log.DurationMs ms</small></td>
+                        <td><small class="text-muted">@(log.IpAddress ?? "-")</small></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

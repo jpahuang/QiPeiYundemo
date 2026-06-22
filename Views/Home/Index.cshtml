@@ -1,8 +1,330 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "业务总览";
+    var kpi = ViewBag.Kpi as PartsMgmt.Services.DashboardKpi ?? new PartsMgmt.Services.DashboardKpi();
+    var categories = ViewBag.Categories as List<PartsMgmt.Services.CategoryStock> ?? new List<PartsMgmt.Services.CategoryStock>();
+    var trend = ViewBag.Trend as List<PartsMgmt.Services.DailySales> ?? new List<PartsMgmt.Services.DailySales>();
+    var activities = ViewBag.Activities as List<PartsMgmt.Services.Activity> ?? new List<PartsMgmt.Services.Activity>();
+    var lowStock = ViewBag.LowStock as List<PartsMgmt.DTOs.PartDto> ?? new List<PartsMgmt.DTOs.PartDto>();
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<!-- Page header -->
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">📊 业务总览 Dashboard</h2>
+            <div class="text-muted mt-1">实时库存 / 销售 / 采购数据 · ASP.NET Core MVC 演示</div>
+        </div>
+        <div class="col-auto ms-auto d-print-none">
+            <div class="btn-list">
+                <a asp-controller="AI" asp-action="Anomalies" class="btn btn-outline-danger">
+                    <i class="ti ti-alert-triangle"></i> AI 异常检测
+                </a>
+                <a asp-controller="AI" asp-action="Churn" class="btn btn-outline-warning">
+                    <i class="ti ti-user-off"></i> AI 流失预警
+                </a>
+                <a asp-controller="Purchase" asp-action="Export" class="btn btn-outline-success">
+                    <i class="ti ti-file-spreadsheet"></i> 导出采购 Excel
+                </a>
+                <a asp-controller="Sales" asp-action="Export" class="btn btn-outline-success">
+                    <i class="ti ti-file-spreadsheet"></i> 导出销售 Excel
+                </a>
+            </div>
+        </div>
+    </div>
 </div>
+
+@{
+    var anomalies = ViewBag.Anomalies as PartsMgmt.Services.AnomalyResult;
+}
+@if (anomalies != null && anomalies.TotalCount > 0)
+{
+    <div class="alert alert-@(anomalies.CriticalCount > 0 ? "danger" : "warning") d-flex align-items-center mb-3" role="alert">
+        <i class="ti ti-alert-triangle me-2" style="font-size: 24px;"></i>
+        <div class="flex-grow-1">
+            <strong>AI 实时检测:</strong>
+            发现 <strong>@anomalies.TotalCount</strong> 条异常 —
+            <span class="badge bg-danger text-white">🔴 严重 @anomalies.CriticalCount</span>
+            <span class="badge bg-warning text-dark ms-1">🟡 中等 @anomalies.WarningCount</span>
+            <span class="badge bg-info text-white ms-1">🔵 提示 @anomalies.InfoCount</span>
+            <a asp-controller="AI" asp-action="Anomalies" class="alert-link ms-2">查看详情 →</a>
+        </div>
+    </div>
+}
+
+<!-- ⭐ 财务核心 KPI -->
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">累计销售额</div>
+                <div class="h1 mb-1 text-success">¥@kpi.SalesTotal.ToString("N0")</div>
+                <div class="text-muted small">
+                    <i class="ti ti-shopping-cart"></i> @kpi.SalesOrderCount 笔销售单
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">毛利</div>
+                <div class="h1 mb-1 @(kpi.GrossProfit >= 0 ? "text-success" : "text-danger")">
+                    ¥@kpi.GrossProfit.ToString("N0")
+                </div>
+                <div class="text-muted small">
+                    <span class="@(kpi.GrossMargin >= 30 ? "text-green" : "text-warning")">
+                        <i class="ti ti-percentage"></i> @kpi.GrossMargin.ToString("N1")% 毛利率
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">累计采购额</div>
+                <div class="h1 mb-1 text-primary">¥@kpi.PurchaseTotal.ToString("N0")</div>
+                <div class="text-muted small">
+                    <i class="ti ti-arrow-down"></i> @kpi.PurchaseOrderCount 笔采购单
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">库存总值</div>
+                <div class="h1 mb-1 text-info">¥@kpi.InventoryValue.ToString("N0")</div>
+                <div class="text-muted small">
+                    <i class="ti ti-package"></i> @kpi.PartCount 种 · @kpi.TotalStockQty 件
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 次要 KPI -->
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">客户数</div>
+                <div class="h2 mb-1">@kpi.CustomerCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">供应商数</div>
+                <div class="h2 mb-1">@kpi.SupplierCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">VIN 适配规则</div>
+                <div class="h2 mb-1">@kpi.VinRuleCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">低库存预警</div>
+                <div class="h2 mb-1 text-warning">@kpi.LowStockCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 图表区 -->
+<div class="row row-cards mb-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📈 销售趋势(过去 7 天 · 真实数据)</h3>
+            </div>
+            <div class="card-body">
+                <div style="height: 280px;">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🔧 库存分类分布</h3>
+            </div>
+            <div class="card-body">
+                <div style="height: 280px;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIN 找配件 入口 -->
+<div class="row row-cards mb-3" id="vin">
+    <div class="col-12">
+        <div class="card border-blue">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <span class="avatar avatar-lg bg-blue text-white">
+                            <i class="ti ti-car icon-2"></i>
+                        </span>
+                    </div>
+                    <div class="col">
+                        <h3 class="mb-1">🚗 VIN 码找配件</h3>
+                        <div class="text-muted">输入车架号(VIN),自动匹配适配配件 — 汽配云核心功能</div>
+                    </div>
+                    <div class="col-auto">
+                        <a asp-controller="Vin" asp-action="Index" class="btn btn-primary btn-lg">
+                            <i class="ti ti-arrow-right"></i> 立即查询
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近活动 + 低库存表 -->
+<div class="row row-cards">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📋 最近活动</h3>
+            </div>
+            <div class="card-body p-0">
+                @if (activities.Count == 0)
+                {
+                    <div class="text-center text-muted py-4">暂无活动</div>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush list-group-hoverable">
+                        @foreach (var act in activities)
+                        {
+                            <div class="list-group-item">
+                                <div class="row align-items-center">
+                                    <div class="col-auto">
+                                        <span class="avatar bg-@act.Color text-white">
+                                            <i class="ti @act.Icon"></i>
+                                        </span>
+                                    </div>
+                                    <div class="col text-truncate">
+                                        <a href="#" class="text-body d-block">@act.Title</a>
+                                        <div class="d-block text-secondary text-truncate mt-n1">@act.Subtitle · @act.Timestamp.ToString("MM-dd HH:mm")</div>
+                                    </div>
+                                    <div class="col-auto">
+                                        <span class="badge bg-@act.Color-lt text-@act.Color">@act.Type</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">⚠️ 低库存预警</h3>
+                <div class="card-actions">
+                    <a asp-controller="Parts" asp-action="Index" class="btn btn-sm btn-outline-secondary">查看全部</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter table-sm card-table">
+                    <thead>
+                        <tr>
+                            <th>件号</th>
+                            <th>名称</th>
+                            <th class="text-end">库存</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (lowStock.Count == 0)
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-3">暂无低库存</td></tr>
+                        }
+                        @foreach (var item in lowStock)
+                        {
+                            <tr>
+                                <td><code class="text-muted">@item.PartNumber</code></td>
+                                <td>@item.Name</td>
+                                <td class="text-end">
+                                    <span class="badge bg-warning text-dark">@item.StockQty</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 销售趋势图(真实数据)
+        const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(trend.Select(t => t.Label).ToArray()));
+        const trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(trend.Select(t => t.Amount).ToArray()));
+        const salesCtx = document.getElementById('salesChart');
+        new Chart(salesCtx, {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: '销售额(元)',
+                    data: trendData,
+                    borderColor: '#066fd1',
+                    backgroundColor: 'rgba(6, 111, 209, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#066fd1'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // 配件分类饼图(真实数据)
+        const categoryLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categories.Select(c => c.Category).ToArray()));
+        const categoryData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(categories.Select(c => (double)c.TotalValue).ToArray()));
+        const categoryCtx = document.getElementById('categoryChart');
+        new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: categoryLabels.length > 0 ? categoryLabels : ['暂无分类'],
+                datasets: [{
+                    data: categoryData.length > 0 ? categoryData : [1],
+                    backgroundColor: ['#066fd1', '#fd7e14', '#198754', '#ffc107', '#6c757d', '#d63384', '#20c997', '#0dcaf0'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                },
+                cutout: '60%'
+            }
+        });
+    </script>
+}

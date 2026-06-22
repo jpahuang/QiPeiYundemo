@@ -1,0 +1,72 @@
+@model PartsMgmt.Services.PurchaseOrderDto
+
+@{
+    ViewData["Title"] = $"删除 {Model.OrderNo}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">删除采购单</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card border-danger">
+    <div class="card-body">
+        <h3 class="card-title text-danger">
+            <i class="ti ti-alert-triangle"></i> 确认删除?
+        </h3>
+        @if (Model.Status != PartsMgmt.Models.PurchaseOrderStatus.Draft)
+        {
+            <div class="alert alert-danger">
+                <strong>无法删除!</strong> 采购单状态为 <strong>@Model.StatusText</strong>,只有草稿状态订单可以删除。其他状态保留审计追溯。
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">删除后无法恢复,请确认。</p>
+        }
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">订单号</div>
+                <div class="datagrid-content"><code>@Model.OrderNo</code></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">供应商</div>
+                <div class="datagrid-content">@Model.SupplierName</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">状态</div>
+                <div class="datagrid-content"><span class="badge bg-secondary">@Model.StatusText</span></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">总金额</div>
+                <div class="datagrid-content">¥@Model.TotalAmount.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer">
+        @if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Draft)
+        {
+            <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">
+                    <i class="ti ti-trash"></i> 确认删除
+                </button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">取消</a>
+            </form>
+        }
+        else
+        {
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-primary">
+                <i class="ti ti-arrow-left"></i> 返回详情
+            </a>
+        }
+    </div>
+</div>

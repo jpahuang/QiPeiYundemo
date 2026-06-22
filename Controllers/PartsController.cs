@@ -1,72 +1,63 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using PartsMgmt.Data;
-using PartsMgmt.Models;
+using PartsMgmt.DTOs;
+using PartsMgmt.Services;
 
 namespace PartsMgmt.Controllers;
 
+/// <summary>
+/// 配件 Controller — 现在只做"传参+调 Service+返回 View"
+/// 业务逻辑全部在 Service 层(像汽配云真实项目那样)
+/// </summary>
 public class PartsController : Controller
 {
-    private readonly PartsContext _context;
+    private readonly IPartService _service;
 
-    public PartsController(PartsContext context)
+    public PartsController(IPartService service)
     {
-        _context = context;
+        _service = service;
     }
 
     // GET: Parts
-    public async Task<IActionResult> Index(string? search)
+    public async Task<IActionResult> Index(string? search, string? category, int page = 1, int pageSize = 10)
     {
         ViewData["CurrentFilter"] = search;
-        var query = _context.Parts.AsQueryable();
-        if (!string.IsNullOrEmpty(search))
-        {
-            query = query.Where(p =>
-                p.Name.Contains(search) ||
-                p.PartNumber.Contains(search) ||
-                p.VehicleModel.Contains(search));
-        }
-        var parts = await query.OrderByDescending(p => p.CreatedAt).ToListAsync();
+        ViewData["CurrentCategory"] = category;
+        ViewBag.Categories = await _service.GetCategoriesAsync();
 
-        if (parts.Count == 0)
-        {
-            parts = SeedData();
-        }
-        return View(parts);
+        var paged = await _service.SearchAsync(search, category, page, pageSize);
+        return View(paged);
     }
 
     // GET: Parts/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null) return NotFound();
-        var part = await _context.Parts.FindAsync(id);
+        var part = await _service.GetByIdAsync(id.Value);
         if (part == null) return NotFound();
         return View(part);
     }
 
     // GET: Parts/Create
-    public IActionResult Create() => View();
+    public IActionResult Create() => View(new PartDto());
 
     // POST: Parts/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Name,PartNumber,VehicleModel,StockQty,UnitPrice,Remark")] Part part)
+    public async Task<IActionResult> Create(PartDto dto)
     {
         if (ModelState.IsValid)
         {
-            part.CreatedAt = DateTime.Now;
-            _context.Add(part);
-            await _context.SaveChangesAsync();
+            await _service.CreateAsync(dto);
             return RedirectToAction(nameof(Index));
         }
-        return View(part);
+        return View(dto);
     }
 
     // GET: Parts/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
-        var part = await _context.Parts.FindAsync(id);
+        var part = await _service.GetByIdAsync(id.Value);
         if (part == null) return NotFound();
         return View(part);
     }
@@ -74,61 +65,93 @@ public class PartsController : Controller
     // POST: Parts/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, [Bind("Id,Name,PartNumber,VehicleModel,StockQty,UnitPrice,Remark,CreatedAt")] Part part)
+    public async Task<IActionResult> Edit(int id, PartDto dto)
     {
-        if (id != part.Id) return NotFound();
+        if (id != dto.Id) return NotFound();
         if (ModelState.IsValid)
         {
             try
             {
-                _context.Update(part);
-                await _context.SaveChangesAsync();
+                await _service.UpdateAsync(id, dto);
             }
-            catch (DbUpdateConcurrencyException)
+            catch (InvalidOperationException)
             {
-                if (!_context.Parts.Any(e => e.Id == id)) return NotFound();
-                throw;
+                return NotFound();
             }
             return RedirectToAction(nameof(Index));
         }
-        return View(part);
+        return View(dto);
     }
 
     // GET: Parts/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null) return NotFound();
-        var part = await _context.Parts.FindAsync(id);
+        var part = await _service.GetByIdAsync(id.Value);
         if (part == null) return NotFound();
         return View(part);
     }
 
     // POST: Parts/Delete/5
-    [HttpPost, ActionName("Delete")]
+    [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var part = await _context.Parts.FindAsync(id);
-        if (part != null)
+        try
         {
-            _context.Parts.Remove(part);
-            await _context.SaveChangesAsync();
+            await _service.DeleteAsync(id);
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
         }
         return RedirectToAction(nameof(Index));
     }
 
-    private List<Part> SeedData()
+    /// <summary>
+    /// 上传配件图片(multipart/form-data)
+    /// 存储到 wwwroot/uploads/parts/{guid}.{ext}
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadImage(int id, IFormFile? image)
     {
-        var seed = new List<Part>
+        if (image == null || image.Length == 0)
         {
-            new Part { Name = "前刹车片", PartNumber = "BP-2014-F", VehicleModel = "丰田凯美瑞 2018-2022", StockQty = 50, UnitPrice = 280.00m, Remark = "陶瓷配方" },
-            new Part { Name = "机油滤清器", PartNumber = "OF-HON-001", VehicleModel = "本田雅阁 2.0L", StockQty = 200, UnitPrice = 35.50m, Remark = "正品 OEM" },
-            new Part { Name = "空气滤清器", PartNumber = "AF-VW-G7", VehicleModel = "大众朗逸 1.6L", StockQty = 120, UnitPrice = 58.00m, Remark = "曼牌" },
-            new Part { Name = "火花塞", PartNumber = "NGK-LZKAR7A", VehicleModel = "通用别克英朗", StockQty = 80, UnitPrice = 45.00m, Remark = "铱金" },
-            new Part { Name = "雨刮片", PartNumber = "WB-24INCH", VehicleModel = "通用", StockQty = 300, UnitPrice = 28.00m, Remark = "24 寸无骨" }
-        };
-        _context.Parts.AddRange(seed);
-        _context.SaveChanges();
-        return seed;
+            TempData["Error"] = "请选择图片文件";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+        if (image.Length > 5 * 1024 * 1024)
+        {
+            TempData["Error"] = "图片不能超过 5 MB";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+        var allowedExt = new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+        var ext = Path.GetExtension(image.FileName).ToLowerInvariant();
+        if (!allowedExt.Contains(ext))
+        {
+            TempData["Error"] = "只支持 jpg/png/gif/webp 格式";
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        var part = await _service.GetByIdAsync(id);
+        if (part == null) return NotFound();
+
+        // 存到 wwwroot/uploads/parts/
+        var uploadDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "parts");
+        Directory.CreateDirectory(uploadDir);
+        var fileName = $"{Guid.NewGuid()}{ext}";
+        var filePath = Path.Combine(uploadDir, fileName);
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await image.CopyToAsync(stream);
+        }
+
+        // 更新数据库(ImagePath)
+        part.ImagePath = $"/uploads/parts/{fileName}";
+        await _service.UpdateAsync(id, part);
+
+        TempData["Success"] = $"图片已上传 ({image.Length / 1024} KB)";
+        return RedirectToAction(nameof(Edit), new { id });
     }
 }

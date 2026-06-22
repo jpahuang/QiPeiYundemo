@@ -1,0 +1,117 @@
+@model PartsMgmt.Services.SalesForecastResult
+
+@{
+    ViewData["Title"] = "AI 销量预测";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">📈 AI 销量预测</h2>
+            <div class="text-muted mt-1">基于历史销售订单的时间序列分析 · 算法:线性回归 + 指数平滑 + 周末加权</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">历史数据</div>
+                <div class="h2 mb-0">@Model.HistoricalDays 天</div>
+                <div class="text-muted small">已出库订单</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测周期</div>
+                <div class="h2 mb-0 text-blue">@Model.ForecastDays 天</div>
+                <div class="text-muted small">@Model.GeneratedAt.ToString("MM-dd HH:mm") 生成</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测总销售额</div>
+                <div class="h2 mb-0 text-success">¥@Model.TotalPredictedAmount.ToString("N0")</div>
+                <div class="text-muted small">日均 ¥@((Model.TotalPredictedAmount / Model.ForecastDays).ToString("N0"))</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">趋势</div>
+                <div class="h2 mb-0 @(Model.TrendPercent > 0 ? "text-success" : Model.TrendPercent < 0 ? "text-danger" : "")">
+                    @(Model.TrendPercent > 0 ? "+" : "")@Model.TrendPercent%
+                </div>
+                <div class="text-muted small">vs 历史均值</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-blue">
+    <div class="card-body">
+        <h3 class="card-title">🤖 AI 洞察</h3>
+        <pre class="mb-0 text-secondary" style="white-space: pre-wrap; font-family: inherit;">@Model.Insight</pre>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📊 每日预测明细</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>星期</th>
+                    <th class="text-end">预测销售额</th>
+                    <th class="text-center">置信度</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var day in Model.DailyForecasts)
+                {
+                    <tr>
+                        <td><strong>@day.Date.ToString("MM-dd")</strong></td>
+                        <td>
+                            @if (day.DayOfWeek == "Saturday" || day.DayOfWeek == "Sunday")
+                            {
+                                <span class="badge bg-yellow-lt text-yellow">@day.DayOfWeek</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">@day.DayOfWeek</span>
+                            }
+                        </td>
+                        <td class="text-end fw-bold text-success fs-5">¥@day.PredictedAmount.ToString("N2")</td>
+                        <td class="text-center">
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-blue" style="width: @(day.Confidence)%"></div>
+                            </div>
+                            <small class="text-muted">@day.Confidence%</small>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="2" class="text-end">合计</td>
+                    <td class="text-end text-success">¥@Model.TotalPredictedAmount.ToString("N2")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

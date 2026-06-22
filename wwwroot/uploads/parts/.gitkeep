@@ -1,0 +1,4 @@
+# This folder is for user-uploaded part images.
+# Images uploaded via /Parts/UploadImage are stored here at runtime.
+# This directory is intentionally kept in the repo (gitkeep) so the
+# application has a valid upload target after a fresh clone.

@@ -1,0 +1,164 @@
+@model PartsMgmt.Services.QuotationDto
+
+@{
+    ViewData["Title"] = $"报价单 {Model.QuotationNo}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🤖 报价单 <code>@Model.QuotationNo</code></h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row row-cards mb-3">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="datagrid">
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">客户</div>
+                        <div class="datagrid-content">
+                            <strong>@Model.CustomerName</strong>
+                            @if (Model.CustomerLevel != "Regular")
+                            {
+                                <span class="badge @(Model.CustomerLevel == "VIP" ? "bg-red-lt text-red" : "bg-yellow-lt text-yellow")">@Model.CustomerLevel</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">VIN</div>
+                        <div class="datagrid-content"><code>@(Model.Vin ?? "-")</code></div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">状态</div>
+                        <div class="datagrid-content"><span class="badge @Model.StatusBadgeColor fs-5">@Model.StatusText</span></div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">创建时间</div>
+                        <div class="datagrid-content">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                    </div>
+                    <div class="datagrid-item">
+                        <div class="datagrid-title">有效期至</div>
+                        <div class="datagrid-content">@(Model.ExpiresAt?.ToString("yyyy-MM-dd") ?? "-")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card border-purple">
+            <div class="card-body text-center">
+                <div class="subheader">最终金额</div>
+                <div class="display-4 fw-bold text-purple">¥@Model.FinalAmount.ToString("N2")</div>
+                <div class="text-muted small">
+                    原价 ¥@Model.TotalAmount.ToString("N2") -
+                    折扣 ¥@Model.DiscountAmount.ToString("N2")
+                    (@((Model.DiscountRate * 100).ToString("N1"))%)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🔄 状态流转</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <select name="status" class="form-select mb-2">
+                        @foreach (var s in Enum.GetValues<PartsMgmt.Models.QuotationStatus>())
+                        {
+                            <option value="@s" selected="@(s == Model.Status)">@s</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="ti ti-refresh"></i> 更新状态
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📦 配件明细(@Model.Items.Count)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>件号</th>
+                    <th>配件名</th>
+                    <th class="text-end">数量</th>
+                    <th class="text-end">单价</th>
+                    <th class="text-end">小计</th>
+                    <th class="text-center">VIN 适配</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><code>@item.PartNumber</code></td>
+                        <td>@item.PartName</td>
+                        <td class="text-end fw-bold">@item.Quantity</td>
+                        <td class="text-end">¥@item.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">¥@item.Subtotal.ToString("N2")</td>
+                        <td class="text-center">
+                            @if (item.VinMatched)
+                            {
+                                <span class="badge bg-success">✅ 适配</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning">⚠️ 不适配</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-bold">
+                    <td colspan="4" class="text-end">小计</td>
+                    <td class="text-end">¥@Model.TotalAmount.ToString("N2")</td>
+                    <td></td>
+                </tr>
+                <tr class="fw-bold text-warning">
+                    <td colspan="4" class="text-end">智能折扣</td>
+                    <td class="text-end">-¥@Model.DiscountAmount.ToString("N2")</td>
+                    <td></td>
+                </tr>
+                <tr class="fw-bold text-purple fs-5">
+                    <td colspan="4" class="text-end">最终金额</td>
+                    <td class="text-end">¥@Model.FinalAmount.ToString("N2")</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.Notes))
+    {
+        <div class="card-footer">
+            <strong>备注:</strong> @Model.Notes
+        </div>
+    }
+</div>

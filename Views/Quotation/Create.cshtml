@@ -1,0 +1,213 @@
+@model PartsMgmt.Services.CreateQuotationDto
+
+@{
+    ViewData["Title"] = "智能报价";
+    var customers = ViewBag.Customers as List<PartsMgmt.Services.CustomerDto> ?? new List<PartsMgmt.Services.CustomerDto>();
+    var parts = ViewBag.Parts as List<PartsMgmt.DTOs.PartDto> ?? new List<PartsMgmt.DTOs.PartDto>();
+    var prefillCustomerId = ViewBag.PrefillCustomerId as int?;
+    var prefillVin = ViewBag.PrefillVin as string;
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🤖 智能报价</h2>
+            <div class="text-muted mt-1">输入客户 + VIN + 配件,系统自动算折扣(VIP/数量)</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📝 报价信息</h3>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="CustomerId" class="form-label">客户(可选)</label>
+                            <select asp-for="CustomerId" class="form-select" id="customerSelect">
+                                <option value="">-- 不指定客户 --</option>
+                                @foreach (var c in customers)
+                                {
+                                    var levelDiscount = c.DiscountRate > 0 ? $" - 享 {(c.DiscountRate * 100)}% 折扣" : "";
+                                    <option value="@c.Id" data-level="@c.Level" data-discount="@c.DiscountRate" selected="@(prefillCustomerId == c.Id)">
+                                        @c.Name (@c.Level)@levelDiscount
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Vin" class="form-label">VIN 码(可选,自动匹配配件)</label>
+                            <div class="input-group">
+                                <input asp-for="Vin" class="form-control" id="vinInput" placeholder="如:LSGBH52H45" maxlength="17" value="@prefillVin" />
+                                <button type="button" class="btn btn-info" id="matchVinBtn">
+                                    <i class="ti ti-search"></i> 自动匹配
+                                </button>
+                            </div>
+                            <small id="vinHint" class="text-muted mt-1 d-block"></small>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">📦 配件清单</label>
+                        <div id="itemsContainer">
+                            <table class="table table-sm" id="itemsTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width:50%">配件</th>
+                                        <th style="width:15%">数量</th>
+                                        <th style="width:25%">小计</th>
+                                        <th style="width:10%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    <tr class="item-row">
+                                        <td>
+                                            <select name="PartIds" class="form-select form-select-sm part-select">
+                                                <option value="0">-- 选择配件 --</option>
+                                                @foreach (var p in parts)
+                                                {
+                                                    <option value="@p.Id" data-price="@p.UnitPrice">
+                                                        @p.PartNumber | @p.Name (¥@p.UnitPrice.ToString("N2"))
+                                                    </option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td><input type="number" name="Quantities" class="form-control form-control-sm qty-input" value="1" min="1" /></td>
+                                        <td><span class="subtotal">¥0.00</span></td>
+                                        <td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="ti ti-x"></i></button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addRow">
+                                <i class="ti ti-plus"></i> 添加配件行
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label">备注</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="ti ti-robot"></i> 生成智能报价
+                    </button>
+                    <a asp-action="Index" class="btn btn-link">取消</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-purple">
+            <div class="card-header">
+                <h3 class="card-title text-purple">
+                    <i class="ti ti-info-circle"></i> 智能规则
+                </h3>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="mb-2">
+                        <i class="ti ti-crown text-red"></i> <strong>VIP 客户:</strong> 自动 10% 折扣
+                    </li>
+                    <li class="mb-2">
+                        <i class="ti ti-medal text-yellow"></i> <strong>Gold 客户:</strong> 自动 5% 折扣
+                    </li>
+                    <li class="mb-2">
+                        <i class="ti ti-stack-2 text-blue"></i> <strong>数量折扣:</strong> ≥10 件 5%, ≥50 件 10%
+                    </li>
+                    <li class="mb-2">
+                        <i class="ti ti-car text-info"></i> <strong>VIN 适配:</strong> 标记 VinMatched ✅ / ⚠️
+                    </li>
+                    <li>
+                        <i class="ti ti-clock text-purple"></i> <strong>有效期:</strong> 30 天
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // 行添加 / 删除
+    document.getElementById('addRow').addEventListener('click', function() {
+        const tbody = document.getElementById('itemsBody');
+        const firstRow = tbody.querySelector('.item-row');
+        const newRow = firstRow.cloneNode(true);
+        newRow.querySelector('select').value = '0';
+        newRow.querySelector('input').value = '1';
+        newRow.querySelector('.subtotal').textContent = '¥0.00';
+        tbody.appendChild(newRow);
+    });
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-row')) {
+            const tbody = document.getElementById('itemsBody');
+            if (tbody.querySelectorAll('.item-row').length > 1) {
+                e.target.closest('.item-row').remove();
+            }
+        }
+    });
+
+    // 小计实时计算
+    document.addEventListener('change input', function(e) {
+        if (e.target.matches('.part-select') || e.target.matches('.qty-input')) {
+            const row = e.target.closest('.item-row');
+            const price = parseFloat(row.querySelector('.part-select option:checked')?.dataset.price || 0);
+            const qty = parseInt(row.querySelector('.qty-input').value || 0);
+            const subtotal = price * qty;
+            row.querySelector('.subtotal').textContent = '¥' + subtotal.toFixed(2);
+        }
+    });
+
+    // VIN 自动匹配(AJAX)
+    document.getElementById('matchVinBtn').addEventListener('click', async function() {
+        const vin = document.getElementById('vinInput').value.trim();
+        if (!vin) { alert('请输入 VIN'); return; }
+        const hint = document.getElementById('vinHint');
+        hint.textContent = '查询中...';
+        try {
+            const res = await fetch('@Url.Action("MatchVin", "Quotation")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'vin=' + encodeURIComponent(vin)
+            });
+            const data = await res.json();
+            if (data.matched > 0) {
+                hint.innerHTML = '<span class="text-success">✅ ' + data.description + ' · 匹配 ' + data.matched + ' 个配件</span>';
+                // 自动填充配件行(取前 N 个匹配)
+                const tbody = document.getElementById('itemsBody');
+                tbody.innerHTML = '';
+                data.parts.slice(0, 5).forEach(p => {
+                    const firstRow = `<tr class="item-row">
+                        <td><select name="PartIds" class="form-select form-select-sm part-select">
+                            <option value="0">-- 选择配件 --</option>
+                            <option value="${p.id}" data-price="${p.unitPrice}" selected>${p.partNumber} | ${p.name} (¥${p.unitPrice.toFixed(2)})</option>
+                        </select></td>
+                        <td><input type="number" name="Quantities" class="form-control form-control-sm qty-input" value="1" min="1" /></td>
+                        <td><span class="subtotal">¥${p.unitPrice.toFixed(2)}</span></td>
+                        <td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="ti ti-x"></i></button></td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', firstRow);
+                });
+            } else {
+                hint.innerHTML = '<span class="text-warning">⚠️ ' + (data.description || '无适配配件') + '</span>';
+            }
+        } catch (err) {
+            hint.innerHTML = '<span class="text-danger">❌ 查询失败: ' + err.message + '</span>';
+        }
+    });
+</script>
+}

@@ -1,0 +1,47 @@
+@model PartsMgmt.Services.SupplierDto
+
+@{
+    ViewData["Title"] = "新增供应商";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">新增供应商</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Name" class="form-label">名称 <span class="text-danger">*</span></label>
+                    <input asp-for="Name" class="form-control" required />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ContactPerson" class="form-label">联系人</label>
+                    <input asp-for="ContactPerson" class="form-control" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Phone" class="form-label">电话</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Address" class="form-label">地址</label>
+                    <input asp-for="Address" class="form-control" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="ti ti-check"></i> 保存</button>
+            <a asp-action="Index" class="btn btn-link">取消</a>
+        </form>
+    </div>
+</div>

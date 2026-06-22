@@ -1,0 +1,261 @@
+@{
+    ViewData["Title"] = "批量数据导入";
+    var activeTab = ViewBag.ActiveTab as string ?? "parts";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">📥 批量数据导入</h2>
+            <div class="text-muted mt-1">CSV 文件上传 → 预览校验 → 确认入库 · 支持配件 / 客户 / 供应商 3 类主数据</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3 border-blue">
+    <div class="card-body">
+        <h3 class="card-title text-blue"><i class="ti ti-info-circle"></i> 工作流程</h3>
+        <ol class="mb-0">
+            <li><strong>下载模板</strong> — 点下方"下载 CSV 模板"按钮</li>
+            <li><strong>填数据</strong> — Excel 打开 CSV 模板,按格式填好(必填:件号/客户名/供应商名)</li>
+            <li><strong>上传预览</strong> — 默认勾选"预览模式",只校验不入库,看错误明细</li>
+            <li><strong>确认导入</strong> — 取消"预览模式",再点"开始导入",数据落 SQLite</li>
+        </ol>
+        <div class="alert alert-info mt-3 mb-0">
+            <i class="ti ti-bulb"></i> <strong>幂等设计</strong>:已存在的件号/客户名/供应商名会被跳过(不抛错),重复导入安全
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "parts" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-parts" type="button">
+            <i class="ti ti-package"></i> 配件
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "customers" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-customers" type="button">
+            <i class="ti ti-users"></i> 客户
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(activeTab == "suppliers" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-suppliers" type="button">
+            <i class="ti ti-truck"></i> 供应商
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    @* ===== Tab 1: 配件 ===== *@
+    <div class="tab-pane @(activeTab == "parts" ? "show active" : "")" id="tab-parts">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📦 配件 CSV 导入</h3>
+                <div class="card-actions">
+                    <a asp-action="TemplateParts" class="btn btn-outline-success btn-sm">
+                        <i class="ti ti-download"></i> 下载 CSV 模板
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary">
+                    <strong>字段格式:</strong>
+                    <code>件号</code> *
+                    <code>配件名</code> *
+                    <code>适配车型</code>
+                    <code>分类</code>(刹车系统/滤清器/点火系统...)
+                    <code>库存数量</code>(整数)
+                    <code>单价</code>(小数)
+                    <code>备注</code>
+                </div>
+                <form id="form-parts" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">选择 CSV 文件</label>
+                        <input type="file" name="file" accept=".csv" class="form-control" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="dryRun" value="true" class="form-check-input" id="dry-parts" checked />
+                        <label class="form-check-label" for="dry-parts">
+                            <strong>预览模式</strong>(只校验不入库,看错误后再决定)
+                        </label>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="uploadCsv('parts')">
+                        <i class="ti ti-upload"></i> 上传并预览/导入
+                    </button>
+                </form>
+                <div id="result-parts" class="mt-3" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+
+    @* ===== Tab 2: 客户 ===== *@
+    <div class="tab-pane @(activeTab == "customers" ? "show active" : "")" id="tab-customers">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">👥 客户 CSV 导入</h3>
+                <div class="card-actions">
+                    <a asp-action="TemplateCustomers" class="btn btn-outline-success btn-sm">
+                        <i class="ti ti-download"></i> 下载 CSV 模板
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary">
+                    <strong>字段格式:</strong>
+                    <code>客户名</code> *
+                    <code>联系人</code>
+                    <code>电话</code>
+                    <code>地址</code>
+                    <code>等级</code>(VIP/Gold/Regular)
+                    <code>折扣率</code>(0-1 之间,如 0.10 表示 9 折)
+                </div>
+                <form id="form-customers" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">选择 CSV 文件</label>
+                        <input type="file" name="file" accept=".csv" class="form-control" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="dryRun" value="true" class="form-check-input" id="dry-customers" checked />
+                        <label class="form-check-label" for="dry-customers">
+                            <strong>预览模式</strong>(只校验不入库)
+                        </label>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="uploadCsv('customers')">
+                        <i class="ti ti-upload"></i> 上传并预览/导入
+                    </button>
+                </form>
+                <div id="result-customers" class="mt-3" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+
+    @* ===== Tab 3: 供应商 ===== *@
+    <div class="tab-pane @(activeTab == "suppliers" ? "show active" : "")" id="tab-suppliers">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">🚚 供应商 CSV 导入</h3>
+                <div class="card-actions">
+                    <a asp-action="TemplateSuppliers" class="btn btn-outline-success btn-sm">
+                        <i class="ti ti-download"></i> 下载 CSV 模板
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-secondary">
+                    <strong>字段格式:</strong>
+                    <code>供应商名</code> *
+                    <code>联系人</code>
+                    <code>电话</code>
+                    <code>地址</code>
+                </div>
+                <form id="form-suppliers" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">选择 CSV 文件</label>
+                        <input type="file" name="file" accept=".csv" class="form-control" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" name="dryRun" value="true" class="form-check-input" id="dry-suppliers" checked />
+                        <label class="form-check-label" for="dry-suppliers">
+                            <strong>预览模式</strong>(只校验不入库)
+                        </label>
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="uploadCsv('suppliers')">
+                        <i class="ti ti-upload"></i> 上传并预览/导入
+                    </button>
+                </form>
+                <div id="result-suppliers" class="mt-3" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function uploadCsv(entity) {
+    const form = document.getElementById('form-' + entity);
+    const fileInput = form.querySelector('input[type="file"]');
+    const dryRun = form.querySelector('input[name="dryRun"]').checked;
+    const resultDiv = document.getElementById('result-' + entity);
+
+    if (!fileInput.files.length) {
+        alert('请选择 CSV 文件');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('dryRun', dryRun);
+    // 同步 antiforgery token
+    const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<div class="text-center"><div class="spinner-border"></div><div class="mt-2 text-muted">上传中...</div></div>';
+
+    try {
+        const resp = await fetch(`/Import/Import${entity.charAt(0).toUpperCase() + entity.slice(1)}`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': token },
+            body: formData
+        });
+        const json = await resp.json();
+
+        if (!json.success) {
+            resultDiv.innerHTML = `<div class="alert alert-danger"><strong>导入失败:</strong> ${json.errorMessage}</div>`;
+            return;
+        }
+
+        let html = `<div class="alert alert-${json.errorCount > 0 ? 'warning' : 'success'}">
+            <h4 class="alert-title">
+                ${json.dryRun ? '👀 预览完成' : '✅ 导入完成'} — ${json.entityName}
+            </h4>
+            <div class="row text-center mt-2">
+                <div class="col">
+                    <div class="h2 mb-0">${json.totalRows}</div>
+                    <div class="text-muted small">总行数</div>
+                </div>
+                <div class="col">
+                    <div class="h2 mb-0 text-success">${json.successCount}</div>
+                    <div class="text-muted small">${json.dryRun ? '预览通过' : '已入库'}</div>
+                </div>
+                <div class="col">
+                    <div class="h2 mb-0 ${json.errorCount > 0 ? 'text-danger' : 'text-muted'}">${json.errorCount}</div>
+                    <div class="text-muted small">错误行</div>
+                </div>
+            </div>
+        </div>`;
+
+        if (json.errorCount > 0) {
+            html += `<div class="card mt-2"><div class="card-header"><h4 class="card-title">错误明细</h4></div>
+                <div class="table-responsive"><table class="table table-sm card-table">
+                    <thead><tr><th>行号</th><th>件号/客户/供应商</th><th>错误原因</th></tr></thead>
+                    <tbody>`;
+            json.errors.forEach(e => {
+                html += `<tr>
+                    <td><span class="badge bg-danger text-white">L${e.line}</span></td>
+                    <td><code>${e.key || '-'}</code></td>
+                    <td class="text-danger">${e.message}</td>
+                </tr>`;
+            });
+            html += '</tbody></table></div></div>';
+        }
+
+        if (json.dryRun && json.errorCount === 0) {
+            html += `<div class="alert alert-info mt-2">
+                <i class="ti ti-arrow-right"></i> <strong>预览无错误</strong>,可取消勾选"预览模式"重新上传以<strong>真正入库</strong>
+            </div>`;
+        }
+        if (!json.dryRun && json.successCount > 0) {
+            html += `<div class="alert alert-success mt-2">
+                <i class="ti ti-check"></i> 成功导入 ${json.successCount} 条${json.entityName}!
+                <a href="/${entity.charAt(0).toUpperCase() + entity.slice(1)}" class="btn btn-sm btn-success ms-2">查看列表</a>
+            </div>`;
+        }
+
+        resultDiv.innerHTML = html;
+    } catch (err) {
+        resultDiv.innerHTML = `<div class="alert alert-danger"><strong>网络错误:</strong> ${err.message}</div>`;
+    }
+}
+</script>

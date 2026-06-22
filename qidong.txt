@@ -1,0 +1,200 @@
+============================================================
+  汽配云 SaaS 学习平台 - ASP.NET Core MVC 启动清单
+  适用场景:电脑重启后 / 第一次启动 / 帮别人开机
+  最后更新:2026-06-22
+============================================================
+
+【一】检查 .NET SDK (1 条命令)
+------------------------------------------------------------
+
+dotnet --list-sdks
+
+期望看到 10.x.x(本项目要求 .NET 10):
+  10.0.301 [D:\dotnet\sdk]
+
+如果没有:
+  下载安装 https://dotnet.microsoft.com/download/dotnet/10.0
+  (建议装到 D:\dotnet,别装 C 盘)
+  装完重新打开 PowerShell 让 PATH 生效
+
+
+【二】检查 5099 端口 (如果被占,先杀)
+------------------------------------------------------------
+
+Get-NetTCPConnection -LocalPort 5099 -State Listen
+
+如果有输出但旧服务没启动 → 杀进程:
+Get-NetTCPConnection -LocalPort 5099 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { wmic process where "ProcessId=$($_.OwningProcess)" delete }
+
+
+【三】启动 ASP.NET Core 服务 (2 条命令,后台不卡窗口)
+------------------------------------------------------------
+
+# 1) 进入项目目录
+Set-Location D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt
+
+# 2) 启动(UseShellExecute 模式,父进程退出不影响子进程)
+$pp = (Get-Location).Path
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = "D:\dotnet\dotnet.exe"
+$psi.Arguments = "`"$pp\bin\Debug\net10.0\PartsMgmt.dll`" --urls http://localhost:5099"
+$psi.WorkingDirectory = $pp
+$psi.UseShellExecute = $true
+$psi.CreateNoWindow = $true
+$psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+[System.Diagnostics.Process]::Start($psi) | Out-Null
+
+(这条命令跑完立即返回,dotnet 在后台慢慢启,5-8 秒就 ready)
+
+注意:不要用 Start-Process PowerShell 命令启(父进程死了它也死,SSH 关闭就被杀)
+      用 [System.Diagnostics.Process]::Start(UseShellExecute=true) 才稳
+
+
+【四】验证启动成功 (1 条命令)
+------------------------------------------------------------
+
+Start-Sleep -Seconds 6; Invoke-WebRequest -Uri "http://localhost:5099/" -UseBasicParsing -TimeoutSec 5 | Select-Object StatusCode, @{N="Bytes";E={$_.Content.Length}}
+
+期望返回:
+  StatusCode: 200
+  Bytes:      35000+  (Dashboard 主页)
+
+
+【五】防火墙端口 (1 条命令,首次开机需要,以后不丢)
+------------------------------------------------------------
+
+New-NetFirewallRule -DisplayName "PartsMgmt SaaS" -Direction Inbound -LocalPort 5099 -Protocol TCP -Action Allow
+
+(需要管理员 PowerShell 跑;这条以后重启电脑不丢)
+
+
+【六】找本机 IP (给同学访问地址用,IP 可能变)
+------------------------------------------------------------
+
+Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias "WLAN*"
+
+期望看到类似: 192.168.199.180
+
+(切换 WiFi 后 IP 会变,要重查)
+
+
+【七】浏览器访问
+------------------------------------------------------------
+
+本机:    http://localhost:5099/
+同学:    http://<你的 IP>:5099/   (替换为第六步查到的 IP)
+
+默认账号:
+  admin@parts.com / Admin123   (Admin 角色,全部权限)
+  manager@parts.com / Manager123 (Manager 角色)
+  staff@parts.com / Staff123    (Staff 角色,只读)
+
+(Identity 自动 seed,首次启动自动建账号)
+(密码规则简化:只要求 3 字符以上,demo 用)
+
+
+【八】关禁休眠 (建议,免得电脑自动休眠 dotnet 被杀)
+------------------------------------------------------------
+
+(管理员 PowerShell)
+powercfg -change -standby-timeout-ac 0
+powercfg -change -monitor-timeout-ac 0
+powercfg -change -disk-timeout-ac 0
+
+
+【常见问题】
+------------------------------------------------------------
+
+Q: dotnet 启动后 5099 还是没起来?
+A: 看 D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\bin\Debug\net10.0\logs\
+   或者运行 dotnet run 时直接看控制台输出。
+   通常 80% 是 5099 端口被占。跑【二】的杀进程命令后,重跑【三】。
+
+Q: 浏览器打开是空白页?
+A: 多半是 dotnet 还没完全启动。等 10 秒再刷。
+   或者访问 http://localhost:5099/Home/Error 看错误堆栈。
+
+Q: 数据库没有数据,Dashboard 都是 0?
+A: 第一次启动才会 seed。删 SQLite db 文件重启:
+   mavis-trash "D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\data\parts.db"
+   然后重启服务,EnsureSeedDataAsync() 会重新灌种子。
+
+Q: 同学能 ping 通 IP 但访问 http://IP:5099/ 失败?
+A: 防火墙没开。跑【五】的命令。
+
+Q: 上传配件图片 500 错误?
+A: 检查 wwwroot/uploads/parts/ 目录是否存在 + 有写权限。
+   或看 dotnet 控制台堆栈(大概率是 PartRepository.UpdateAsync 没用 Find-then-SetValues 模式)。
+
+Q: AI 功能页打开是空白?
+A: AIService 8 个方法都在,SalesForecast / PurchaseSuggestion / Pricing / Anomalies /
+   Churn / ForecastDecompose / Description / Recommend 全 endpoint 已在 AIController。
+   访问 http://localhost:5099/AI/Index 看 8 张入口卡片。
+
+Q: CSV 批量导入页没在菜单?
+A: 在左侧菜单"审计日志"下方,"批量导入" 带 CSV 蓝色 badge。
+   URL: http://localhost:5099/Import
+
+Q: 改了 C# 代码但浏览器看不到效果?
+A: 服务跑的是 bin\Debug\net10.0\PartsMgmt.dll(预编译产物)。
+   改完代码必须:
+   1) wmic 杀旧 PID(【二】的命令)
+   2) & "D:\dotnet\dotnet.exe" build  重新编译
+   3) 重跑【三】的启动命令
+   (或者改用 dotnet run --urls http://localhost:5099 自动 watch 重启,但占着控制台)
+
+Q: Razor 视图报错 "Found a malformed 'form' tag helper"?
+A: 通常是 form 标签嵌套或闭合问题。看错误信息定位行号,检查 <form> 和 </form> 配对。
+
+Q: 中文 POST 表单 302 跳转但数据没存?
+A: 99% 是 View 漏了 @Html.AntiForgeryToken(),或者 Controller 漏了 [ValidateAntiForgeryToken]。
+   用浏览器 F12 Network 看 POST 状态码判断:302 = 成功但被 antiforgery 拦截。
+
+Q: SQLite db 文件被锁了?
+A: 多次启动 dotnet 进程没杀干净。跑【二】杀干净再重启。
+   SQLite WAL 模式:parts.db + parts.db-wal + parts.db-shm 三件套,删一起删。
+
+
+【文件结构速查】
+------------------------------------------------------------
+
+D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\
+├── Program.cs                ← 启动入口(DI 注册 + middleware pipeline)
+├── PartsMgmt.csproj          ← 项目配置 + NuGet 依赖
+├── appsettings.json          ← 配置文件
+├── Controllers\              ← 13 个 Controller
+├── Services\                 ← 业务层(含 AIService 8 个 AI 功能)
+├── Repositories\             ← 数据访问层
+├── Models\                   ← EF Core 实体(15 张表)
+├── DTOs\                     ← 数据传输对象
+├── Views\                    ← Razor 模板
+│   ├── Parts\  Sales\  AI\  Customer\  ...
+│   └── Shared\_Layout.cshtml ← 侧栏菜单
+├── Middleware\
+│   └── AuditLogMiddleware.cs ← POST/PUT/DELETE 自动审计
+├── wwwroot\                  ← 静态资源
+│   ├── lib\                  ← Tabler / Chart.js 本地化
+│   └── uploads\parts\        ← 上传图片落盘
+├── data\
+│   ├── parts.db              ← SQLite 主库(自动建)
+│   ├── parts.db-wal          ← Write-Ahead Log
+│   └── parts.db-shm          ← Shared Memory
+├── bin\Debug\net10.0\        ← 编译产物
+└── README.md / qidong.txt / install.bat   ← 本目录三件套
+
+
+【常用工具路径】
+------------------------------------------------------------
+
+.NET 10 SDK:       D:\dotnet\dotnet.exe
+SQLite 客户端:     D:\heikeji\anaconda2020.11\Library\bin\sqlite3.exe
+项目根目录:        D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\
+数据库文件:        D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\data\parts.db
+上传图片:          D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\PartsMgmt\wwwroot\uploads\parts\
+测试 PNG:          D:\mavis_temp\test_*.png (mavis-trash 清理)
+
+
+============================================================
+  版本:V1.0
+  维护:Mavis (你的 AI 助手)
+============================================================

@@ -1,0 +1,142 @@
+@model PartsMgmt.Services.PurchaseOrderDto
+
+@{
+    ViewData["Title"] = $"采购单 {Model.OrderNo}";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🛒 采购单详情</h2>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回列表
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="datagrid">
+            <div class="datagrid-item">
+                <div class="datagrid-title">订单号</div>
+                <div class="datagrid-content"><code>@Model.OrderNo</code></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">供应商</div>
+                <div class="datagrid-content">@Model.SupplierName</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">状态</div>
+                <div class="datagrid-content">
+                    @if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Draft)
+                    {
+                        <span class="badge bg-secondary fs-5">@Model.StatusText</span>
+                    }
+                    else if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Received)
+                    {
+                        <span class="badge bg-success fs-5">@Model.StatusText</span>
+                    }
+                    else if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Returned)
+                    {
+                        <span class="badge bg-warning fs-5">@Model.StatusText</span>
+                    }
+                    else if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Cancelled)
+                    {
+                        <span class="badge bg-danger fs-5">@Model.StatusText</span>
+                    }
+                </div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">总金额</div>
+                <div class="datagrid-content"><strong class="text-primary fs-3">¥@Model.TotalAmount.ToString("N2")</strong></div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">创建时间</div>
+                <div class="datagrid-content">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">入库时间</div>
+                <div class="datagrid-content">@(Model.ReceivedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">退货时间</div>
+                <div class="datagrid-content">@(Model.ReturnedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</div>
+            </div>
+            <div class="datagrid-item">
+                <div class="datagrid-title">备注</div>
+                <div class="datagrid-content">@(string.IsNullOrEmpty(Model.Remark) ? "-" : Model.Remark)</div>
+            </div>
+        </div>
+    </div>
+    @if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Draft)
+    {
+        <div class="card-footer">
+            <form asp-action="Receive" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success" onclick="return confirm('确认入库?这会触发配件库存 +N')">
+                    <i class="ti ti-package"></i> 确认入库(库存 +N)
+                </button>
+            </form>
+        </div>
+    }
+    @if (Model.Status == PartsMgmt.Models.PurchaseOrderStatus.Received)
+    {
+        <div class="card-footer">
+            <form asp-action="Return" asp-route-id="@Model.Id" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-warning" onclick="return confirm('确认退货给供应商?这会把配件库存回滚 -N')">
+                    <i class="ti ti-arrow-back-up"></i> 退货给供应商(库存 -N)
+                </button>
+            </form>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📦 配件明细(@Model.Items.Count)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>件号</th>
+                    <th>配件名</th>
+                    <th class="text-end">数量</th>
+                    <th class="text-end">进价</th>
+                    <th class="text-end">小计</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><code>@item.PartNumber</code></td>
+                        <td>@item.PartName</td>
+                        <td class="text-end"><strong>@item.Quantity</strong></td>
+                        <td class="text-end">¥@item.UnitPrice.ToString("N2")</td>
+                        <td class="text-end">¥@item.Subtotal.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

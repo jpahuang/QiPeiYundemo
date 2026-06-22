@@ -1,4 +1,4 @@
-@model PartsMgmt.Models.Part
+﻿@model PartsMgmt.DTOs.PartDto
 
 @{
     ViewData["Title"] = "新增配件";
@@ -40,6 +40,21 @@
                     <label asp-for="VehicleModel" class="form-label">适配车型 <span class="text-danger">*</span></label>
                     <input asp-for="VehicleModel" class="form-control" placeholder="如:丰田凯美瑞 2018-2022" />
                     <span asp-validation-for="VehicleModel" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Category" class="form-label">分类</label>
+                    <input asp-for="Category" class="form-control" placeholder="如:刹车系统 / 滤清器 / 点火系统" list="categoryList" />
+                    <datalist id="categoryList">
+                        <option value="刹车系统"></option>
+                        <option value="滤清器"></option>
+                        <option value="点火系统"></option>
+                        <option value="雨刮"></option>
+                        <option value="发动机"></option>
+                        <option value="底盘"></option>
+                        <option value="电气"></option>
+                    </datalist>
+                    <small class="text-muted">支持自定义,用于列表筛选</small>
                 </div>
 
                 <div class="col-md-6 mb-3">

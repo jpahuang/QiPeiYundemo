@@ -1,0 +1,106 @@
+@{
+    ViewData["Title"] = "VIN 找配件";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">🚗 VIN 找配件</h2>
+            <div class="text-muted mt-1">输入 17 位车架号,自动识别车系并匹配适配配件</div>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards">
+    <div class="col-lg-8">
+        <div class="card border-blue">
+            <div class="card-body">
+                <form asp-controller="Vin" asp-action="Find" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-4">
+                        <label class="form-label fs-3">VIN 码(17 位)</label>
+                        <input type="text" name="vin" id="vinInput"
+                               class="form-control form-control-lg text-uppercase"
+                               placeholder="例:LSGBH52H45Y123456"
+                               maxlength="17" minlength="1" required
+                               pattern="[A-Za-z0-9]{1,17}"
+                               style="font-family: 'Courier New', monospace; letter-spacing: 2px; font-size: 1.5rem;" />
+                        <small class="form-hint">
+                            VIN = Vehicle Identification Number,17 位字母+数字
+                        </small>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="ti ti-search"></i> 查询适配配件
+                    </button>
+                    <a asp-controller="Vin" asp-action="Index" class="btn btn-link">清空</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">💡 测试 VIN 段(可复制)</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">点击下面任一 VIN 段填入输入框,直接测试:</p>
+                <div class="list-group list-group-flush">
+                    <button type="button" class="list-group-item list-group-item-action"
+                            onclick="document.getElementById('vinInput').value='LSGBH52H45Y123456'">
+                        <code>LSGBH52H45Y123456</code>
+                        <small class="d-block text-muted">别克 凯越 2014-2017</small>
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action"
+                            onclick="document.getElementById('vinInput').value='WBA3A5C50DF000123'">
+                        <code>WBA3A5C50DF000123</code>
+                        <small class="d-block text-muted">宝马 3系 F30 2013-2018</small>
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action"
+                            onclick="document.getElementById('vinInput').value='LFV2A21K2D4000123'">
+                        <code>LFV2A21K2D4000123</code>
+                        <small class="d-block text-muted">一汽大众 迈腾 2012-2016</small>
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action"
+                            onclick="document.getElementById('vinInput').value='LHGCM1820H1000123'">
+                        <code>LHGCM1820H1000123</code>
+                        <small class="d-block text-muted">广汽本田 雅阁 2018-2022</small>
+                    </button>
+                    <button type="button" class="list-group-item list-group-item-action"
+                            onclick="document.getElementById('vinInput').value='JTDBR32E83000123'">
+                        <code>JTDBR32E83000123</code>
+                        <small class="d-block text-muted">一汽丰田 卡罗拉 2014-2017</small>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-3">
+    <div class="card-body">
+        <h4>📚 VIN 码结构说明</h4>
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-muted small">WMI(1-3 位)</div>
+                <strong>世界制造厂识别码</strong>
+                <p class="text-muted small">标识制造商和国家,如 LSG = 上汽通用</p>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">VDS(4-9 位)</div>
+                <strong>车辆说明部分</strong>
+                <p class="text-muted small">车型/车身/发动机类型</p>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">VIS(10-17 位)</div>
+                <strong>车辆指示部分</strong>
+                <p class="text-muted small">生产年份/工厂/序列号</p>
+            </div>
+            <div class="col-md-3">
+                <div class="text-muted small">本系统使用</div>
+                <strong>前 9 位匹配</strong>
+                <p class="text-muted small">本系统简化算法:用前 9 位(WMI+VDS)做适配段查询</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,180 @@
+@model PartsMgmt.Services.ForecastDecompositionResult
+
+@{
+    ViewData["Title"] = "AI 销售预测分解";
+}
+
+<div class="page-header d-print-none">
+    <div class="row align-items-center">
+        <div class="col">
+            <h2 class="page-title">📊 AI 销售预测分解</h2>
+            <div class="text-muted mt-1">三维分解:配件级 + 客户级 + 时间级 — 看清销售额从哪儿来、到哪儿去</div>
+        </div>
+        <div class="col-auto">
+            <a asp-action="Index" class="btn btn-link">
+                <i class="ti ti-arrow-left"></i> 返回 AI 中心
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测周期</div>
+                <div class="h2 mb-0 text-blue">@Model.Days 天</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测总销量</div>
+                <div class="h2 mb-0 text-success">@Model.TotalForecastQuantity 件</div>
+                <div class="text-muted small">所有配件合计</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">预测总销售额</div>
+                <div class="h2 mb-0 text-success">¥@Model.TotalForecastRevenue.ToString("N0")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="subheader">Top 客户数</div>
+                <div class="h2 mb-0 text-purple">@Model.TopCustomers.Count</div>
+                <div class="text-muted small">贡献最高</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">📦 Top 10 配件(未来 @Model.Days 天销量预测)</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table table-sm">
+                    <thead>
+                        <tr>
+                            <th>件号</th>
+                            <th>配件名</th>
+                            <th>分类</th>
+                            <th class="text-end">日均</th>
+                            <th class="text-end">预测销量</th>
+                            <th class="text-end">预测销售额</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.TopParts.Take(10))
+                        {
+                            <tr>
+                                <td><code class="text-muted small">@p.PartNumber</code></td>
+                                <td><strong>@p.PartName</strong></td>
+                                <td><small class="text-muted">@p.Category</small></td>
+                                <td class="text-end">@p.DailySalesRate</td>
+                                <td class="text-end fw-bold text-primary">@p.ForecastQuantity</td>
+                                <td class="text-end text-success">¥@p.ForecastRevenue.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">👥 Top 10 客户(未来 @Model.Days 天贡献预测)</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table table-sm">
+                    <thead>
+                        <tr>
+                            <th>客户</th>
+                            <th>等级</th>
+                            <th class="text-end">历史单数</th>
+                            <th class="text-end">预测单数</th>
+                            <th class="text-end">预测销售额</th>
+                            <th class="text-end">上次下单</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.TopCustomers.Take(10))
+                        {
+                            <tr>
+                                <td><strong>@c.CustomerName</strong></td>
+                                <td>
+                                    @if (c.Level == "VIP") { <span class="badge bg-red-lt text-red">VIP</span> }
+                                    else if (c.Level == "Gold") { <span class="badge bg-yellow-lt text-yellow">Gold</span> }
+                                    else { <span class="badge bg-secondary-lt text-secondary">Regular</span> }
+                                </td>
+                                <td class="text-end">@c.HistoricalOrders</td>
+                                <td class="text-end fw-bold text-primary">@c.ForecastOrders</td>
+                                <td class="text-end text-success">¥@c.ForecastRevenue.ToString("N0")</td>
+                                <td class="text-end">
+                                    @if (c.LastOrderDaysAgo > 60)
+                                    {
+                                        <span class="text-danger">@c.LastOrderDaysAgo 天前</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@c.LastOrderDaysAgo 天前</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📅 按天明细(@Model.Days 天)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>星期</th>
+                    <th class="text-end">预测销售额</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Model.DailyTrend)
+                {
+                    <tr>
+                        <td><strong>@d.Date.ToString("yyyy-MM-dd")</strong></td>
+                        <td>
+                            @if (d.DayOfWeek == "Saturday" || d.DayOfWeek == "Sunday")
+                            {
+                                <span class="badge bg-yellow-lt text-yellow">@d.DayOfWeek</span>
+                            }
+                            else
+                            {
+                                @d.DayOfWeek
+                            }
+                        </td>
+                        <td class="text-end fw-bold text-success">¥@d.ForecastAmount.ToString("N2")</td>
+                    </tr>
+                }
+                <tr class="fw-bold">
+                    <td colspan="2" class="text-end">合计</td>
+                    <td class="text-end text-success fs-4">¥@Model.TotalForecastRevenue.ToString("N2")</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
