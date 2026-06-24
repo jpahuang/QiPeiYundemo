@@ -61,7 +61,7 @@ http://127.0.0.1:5099/
 
 ---
 
-## 8 个 AI 功能（基于规则引擎 + 时间序列算法）
+## 8 个 AI 功能
 
 | # | 功能 | 算法 | 数据来源 |
 |---|------|------|---------|
@@ -130,7 +130,7 @@ http://127.0.0.1:5099/
 
 ---
 
-## 关键设计决策（讲给导师的亮点）
+## 关键设计决策
 
 - **.NET 10 + EF Core 8.0 + Identity**：全部主流稳定版，生产级
 - **本地化资源**（`wwwroot/lib/`）：Tabler / Chart.js 全部本地，断网也能用
@@ -174,7 +174,7 @@ Win+R 输 `shell:startup` 回车，把 `install.bat` 拖进去。
 
 ---
 
-## 生产部署路径（一句话版本）
+## 生产部署路径
 
 ```csharp
 // Program.cs 改一行：SQLite → SQL Server
@@ -359,7 +359,7 @@ Compress-Archive -Path "D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\P
 
 ---
 
-## vs 实习公司 SaaS 生产环境的差距（坦白说）
+## SaaS 生产环境的差距
 
 | 维度 | 本演示平台 | 生产 SaaS |
 |------|-----------|----------|
@@ -377,4 +377,4 @@ Compress-Archive -Path "D:\mavis_temp\dotnet_erp_practice\01_aspnet_parts_mgmt\P
 
 ---
 
-**写于 2026-06-22 · 19:30**
+**写于 2026-06-24 · 11:30**
